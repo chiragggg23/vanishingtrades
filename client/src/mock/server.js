@@ -2,6 +2,7 @@
 // { status, body } exactly like the Express server, so the same parity tests run against both.
 import {
   AUDIO_MAX_BYTES,
+  AREA_ROLE,
   AUDIO_TYPES,
   CRAFT_TYPES,
   IMAGE_MAX_BYTES,
@@ -64,8 +65,11 @@ function check(schema, body, partial = false) {
 // ---- lookups & views ------------------------------------------------------------------------------
 const byId = (list, id) => list.find((x) => x.id === id);
 const usersById = (db) => Object.fromEntries(db.users.map((u) => [u.id, u]));
+// Pieces the public may see (stored before gallery review = approved, like the server).
+const isPublicCraft = (c) => !['pending', 'rejected'].includes(c.reviewStatus);
+const publicCrafts = (db) => db.crafts.filter(isPublicCraft);
 const counts = (db, a) => ({
-  worksCount: db.crafts.filter((c) => c.artisanId === a.id).length,
+  worksCount: publicCrafts(db).filter((c) => c.artisanId === a.id).length,
   storiesCount: db.stories.filter((s) => s.artisanId === a.id && s.status === 'approved').length,
 });
 const artisanOut = (db, a) => V.artisanView(a, counts(db, a));
@@ -340,7 +344,7 @@ on('GET', '/artisans/:id', (db, { params }) => {
     {
       ...artisanOut(db, a),
       crafts: sortWith(
-        db.crafts.filter((c) => c.artisanId === a.id),
+        publicCrafts(db).filter((c) => c.artisanId === a.id),
         desc((c) => c.createdAt),
       ).map((c) => craftOut(db, c)),
       stories: sortWith(
@@ -360,7 +364,7 @@ on('GET', '/craft-types', () => [200, CRAFT_TYPES]);
 on('GET', '/crafts', (db, { query }) => {
   const min = query.minPrice !== undefined && query.minPrice !== '' ? Number(query.minPrice) : null;
   const max = query.maxPrice !== undefined && query.maxPrice !== '' ? Number(query.maxPrice) : null;
-  let list = db.crafts.filter((c) => {
+  let list = publicCrafts(db).filter((c) => {
     const a = byId(db.artisans, c.artisanId);
     return (
       matchesAllWords(query.q, [
@@ -411,16 +415,30 @@ on('POST', '/crafts', (db, ctx) => {
     imageUrl: null,
     ...v,
     seed: `work-${newId().slice(-6)}`,
+    reviewStatus: 'pending',
+    reviewNote: null,
+    reviewedBy: null,
+    reviewedAt: null,
     createdAt: now(),
     updatedAt: now(),
   };
   db.crafts.push(c);
   return [201, craftOut(db, c)];
 });
-on('GET', '/crafts/:id', (db, { params }) => [
-  200,
-  craftOut(db, byId(db.crafts, params.id) || fail(404, MSG.notFound)),
-]);
+const isGalleryReviewer = (user) => ['admin', AREA_ROLE.gallery].includes(user?.role);
+on('GET', '/crafts/:id', (db, ctx) => {
+  const c = byId(db.crafts, ctx.params.id) || fail(404, MSG.notFound);
+  // Like the server's optional sign-in: an unusable token is treated as no token here.
+  let user = null;
+  try {
+    user = currentUser(db, ctx);
+  } catch {
+    user = null;
+  }
+  const owner = user && byId(db.artisans, c.artisanId)?.userId === user.id;
+  if (!isPublicCraft(c) && !isGalleryReviewer(user) && !owner) fail(404, MSG.notFound);
+  return [200, craftOut(db, c)];
+});
 on('PUT', '/crafts/:id', (db, ctx) => {
   const user = needUser(db, ctx, 'artisan');
   const v = check(schemas.craft, ctx.body, true);
@@ -435,8 +453,44 @@ on('PUT', '/crafts/:id', (db, ctx) => {
     fail(422, MSG.invalid, {
       errors: { priceMax: 'The highest price must be at least the lowest price.' },
     });
-  Object.assign(c, v, { updatedAt: now() });
+  // Any change goes back to the gallery reviewer before it is public again.
+  Object.assign(c, v, { reviewStatus: 'pending', reviewNote: null, updatedAt: now() });
   return [200, craftOut(db, c)];
+});
+
+// Gallery review ----------------------------------------------------------------------------------
+on('GET', '/gallery-review/queue', (db, ctx) => {
+  needUser(db, ctx, AREA_ROLE.gallery, 'admin');
+  const list = sortWith(
+    db.crafts.filter((c) => c.reviewStatus === 'pending'),
+    asc((c) => c.updatedAt),
+  );
+  return [200, pageOf(list, ctx.query, (c) => craftOut(db, c))];
+});
+function decideCraft(db, user, id, status, note) {
+  const c = byId(db.crafts, id) || fail(404, MSG.notFound);
+  if (c.reviewStatus !== 'pending')
+    fail(409, 'Only pieces waiting for review can be approved or sent back.');
+  Object.assign(c, {
+    reviewStatus: status,
+    reviewNote: note,
+    reviewedBy: user.id,
+    reviewedAt: now(),
+    updatedAt: now(),
+  });
+  audit(db, user, status === 'approved' ? 'craft.approve' : 'craft.reject', 'craft', c.id, {
+    title: c.title.en,
+  });
+  return [200, craftOut(db, c)];
+}
+on('POST', '/gallery-review/:craftId/approve', (db, ctx) => {
+  const user = needUser(db, ctx, AREA_ROLE.gallery, 'admin');
+  return decideCraft(db, user, ctx.params.craftId, 'approved', null);
+});
+on('POST', '/gallery-review/:craftId/reject', (db, ctx) => {
+  const user = needUser(db, ctx, AREA_ROLE.gallery, 'admin');
+  const v = check(schemas.craftReject, ctx.body);
+  return decideCraft(db, user, ctx.params.craftId, 'rejected', v.note);
 });
 on('DELETE', '/crafts/:id', (db, ctx) => {
   const user = needUser(db, ctx, 'artisan', 'admin');
@@ -458,6 +512,8 @@ on('POST', '/enquiries', (db, ctx) => {
     const c = byId(db.crafts, v.craftId);
     if (!c || c.artisanId !== a.id)
       fail(422, MSG.invalid, { errors: { craftId: 'This piece does not belong to the artisan.' } });
+    if (!isPublicCraft(c))
+      fail(422, MSG.invalid, { errors: { craftId: 'This piece is not in the gallery yet.' } });
   }
   const e = {
     id: newId(),
@@ -644,7 +700,7 @@ on('POST', '/ai/stories/:id/process', (db, ctx) => {
 
 // Review ------------------------------------------------------------------------------------------
 on('GET', '/review/queue', (db, ctx) => {
-  needUser(db, ctx, 'reviewer', 'admin');
+  needUser(db, ctx, AREA_ROLE.stories, 'admin');
   const list = sortWith(
     db.stories.filter((s) => s.status === 'pending'),
     asc((s) => s.submittedAt),
@@ -657,11 +713,11 @@ const reviewable = (db, id) => {
   return s;
 };
 on('GET', '/review/:storyId', (db, ctx) => {
-  needUser(db, ctx, 'reviewer', 'admin');
+  needUser(db, ctx, AREA_ROLE.stories, 'admin');
   return [200, storyOut(db, reviewable(db, ctx.params.storyId))];
 });
 on('POST', '/review/:storyId/approve', (db, ctx) => {
-  needUser(db, ctx, 'reviewer', 'admin');
+  needUser(db, ctx, AREA_ROLE.stories, 'admin');
   const v = check(schemas.approve, ctx.body);
   const s = reviewable(db, ctx.params.storyId);
   if (s.status !== 'pending') fail(409, 'Only stories waiting for review can be approved.');
@@ -677,7 +733,7 @@ on('POST', '/review/:storyId/approve', (db, ctx) => {
   return [200, storyOut(db, s)];
 });
 on('POST', '/review/:storyId/reject', (db, ctx) => {
-  needUser(db, ctx, 'reviewer', 'admin');
+  needUser(db, ctx, AREA_ROLE.stories, 'admin');
   const v = check(schemas.reject, ctx.body);
   const s = reviewable(db, ctx.params.storyId);
   if (s.status !== 'pending') fail(409, 'Only stories waiting for review can be sent back.');
@@ -935,11 +991,15 @@ on('GET', '/certificates/:code', (db, { params }) => {
 // Impact ------------------------------------------------------------------------------------------
 on('GET', '/impact', (db) => [
   200,
-  { isSample: isSampleWorld(db.users), generatedAt: now(), ...impactTotals(db) },
+  {
+    isSample: isSampleWorld(db.users),
+    generatedAt: now(),
+    ...impactTotals({ ...db, crafts: publicCrafts(db) }),
+  },
 ]);
 on('GET', '/impact/dashboard', (db, ctx) => {
   needUser(db, ctx, 'admin');
-  return [200, impactDashboard(db)];
+  return [200, impactDashboard({ ...db, crafts: publicCrafts(db) })];
 });
 
 // Flags & admin -----------------------------------------------------------------------------------
@@ -998,7 +1058,7 @@ on('PATCH', '/admin/users/:id/active', (db, ctx) => {
   return [200, V.userView(u)];
 });
 on('GET', '/admin/flags', (db, ctx) => {
-  needUser(db, ctx, 'admin');
+  needUser(db, ctx, AREA_ROLE.reports, 'admin');
   const status = ctx.query.status || 'open';
   const list = sortWith(
     db.flags.filter((f) => status === 'all' || f.status === status),
@@ -1007,7 +1067,7 @@ on('GET', '/admin/flags', (db, ctx) => {
   return [200, pageOf(list, ctx.query, (f) => flagOut(db, f))];
 });
 on('POST', '/admin/flags/:id/resolve', (db, ctx) => {
-  const admin = needUser(db, ctx, 'admin');
+  const admin = needUser(db, ctx, AREA_ROLE.reports, 'admin');
   const v = check(schemas.resolveFlag, ctx.body);
   const f = byId(db.flags, ctx.params.id) || fail(404, MSG.notFound);
   if (f.status !== 'open') fail(409, 'This report has already been handled.');
@@ -1031,7 +1091,7 @@ on('POST', '/admin/flags/:id/resolve', (db, ctx) => {
   return [200, V.flagView(f, { reporter: byId(db.users, f.reporterId), targetLabel: label })];
 });
 on('GET', '/admin/verifications', (db, ctx) => {
-  needUser(db, ctx, 'admin');
+  needUser(db, ctx, AREA_ROLE.verification, 'admin');
   const status = VERIFY_LISTS.includes(ctx.query.status) ? ctx.query.status : 'pending';
   const list = sortWith(
     db.artisans.filter((a) => {
@@ -1046,7 +1106,7 @@ on('GET', '/admin/verifications', (db, ctx) => {
   ];
 });
 on('POST', '/admin/verifications/:artisanId/decide', (db, ctx) => {
-  const admin = needUser(db, ctx, 'admin');
+  const admin = needUser(db, ctx, AREA_ROLE.verification, 'admin');
   const v = check(schemas.verificationDecision, ctx.body);
   const a = byId(db.artisans, ctx.params.artisanId) || fail(404, MSG.notFound);
   const from = a.verifyStatus || 'none';

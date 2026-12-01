@@ -370,7 +370,13 @@ const scenarios = {
     );
     expect(made.status).toBe(201);
     const id = made.body.data.id;
-    await api.call('read craft', 'GET', `/crafts/${id}`, {}, (b) => b.data.priceMax);
+    await api.call(
+      'read own new craft',
+      'GET',
+      `/crafts/${id}`,
+      { token: me },
+      (b) => b.data.priceMax,
+    );
     await api.call('my crafts', 'GET', '/crafts/mine', { token: me }, (b) => b.data.length);
     const upd = await api.call(
       'update own',
