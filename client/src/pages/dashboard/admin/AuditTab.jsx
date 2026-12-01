@@ -24,6 +24,10 @@ const describe = (e, t) => {
       return t('audit.storyRemove', { label: d.title || e.targetId });
     case 'craft.remove':
       return t('audit.craftRemove', { label: d.title || e.targetId });
+    case 'craft.approve':
+      return t('audit.craftApprove', { label: d.title || e.targetId });
+    case 'craft.reject':
+      return t('audit.craftReject', { label: d.title || e.targetId });
     case 'artisan.verify':
       return t('audit.verify', { name: d.name });
     case 'artisan.unverify':

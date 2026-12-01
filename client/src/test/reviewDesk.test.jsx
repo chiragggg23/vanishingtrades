@@ -5,7 +5,9 @@ import { Route, Routes } from 'react-router-dom';
 import ReviewerDashboard from '../pages/dashboard/ReviewerDashboard.jsx';
 import ArtisanDashboard from '../pages/dashboard/ArtisanDashboard.jsx';
 import { homeFor } from '../context/AuthContext.jsx';
-import { auth, crafts } from '../api/index.js';
+import { auth, crafts, review } from '../api/index.js';
+import AuditTab from '../pages/dashboard/admin/AuditTab.jsx';
+import WorksTab from '../pages/dashboard/artisan/WorksTab.jsx';
 import { renderApp, signInAs } from './utils.jsx';
 
 const AXE = { rules: { 'color-contrast': { enabled: false } } };
@@ -99,7 +101,37 @@ describe('review desk', () => {
   });
 });
 
+describe('audit log', () => {
+  it('describes gallery decisions in words for the admin', async () => {
+    await addPendingPiece('Lac bangle stand');
+    await signInAs('gallery-reviewer');
+    const queue = await review.galleryQueue();
+    await review.approvePiece(queue.items[0].id);
+    await auth.logout();
+    await signInAs('admin');
+    await renderApp({ ui: <AuditTab /> });
+    expect(
+      await screen.findByText('Approved the piece Lac bangle stand for the gallery'),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('artisan pieces', () => {
+  it('tells the artisan a new piece waits for a reviewer', async () => {
+    const user = userEvent.setup();
+    await signInAs('artisan');
+    await renderApp({ ui: <WorksTab craftType="channapatna" /> });
+    await user.click(await screen.findByRole('button', { name: 'List a piece' }));
+    await user.type(screen.getByLabelText(/Name in English/), 'Lac bangle stand');
+    await user.type(screen.getByLabelText(/Description/), 'A turned stand for glass bangles.');
+    await user.click(screen.getByRole('button', { name: 'List this piece' }));
+    expect(
+      await screen.findByText(
+        'Piece sent for review. It appears in the gallery once a reviewer approves it.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows a new piece as waiting for review', async () => {
     await addPendingPiece('Lac bangle stand');
     await signInAs('artisan');

@@ -8,7 +8,7 @@ speaker**. Please read each row and fix anything stiff, wrong or too formal. Kee
 (VanishingTrades) and font names in Latin script. Placeholders like `{{name}}` must stay exactly
 as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 
-- UI strings: 728
+- UI strings: 730
 - Strings missing a Kannada or Hindi version: 0
 - Demo world texts (artisan bios, piece names, story lines): 82
 
@@ -161,6 +161,8 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 
 | Key | English | Kannada | Hindi |
 | --- | --- | --- | --- |
+| `audit.craftApprove` | Approved the piece {{label}} for the gallery | {{label}} ಕೃತಿಯನ್ನು ಗ್ಯಾಲರಿಗೆ ಅನುಮೋದಿಸಲಾಗಿದೆ | {{label}} कृति को गैलरी के लिए स्वीकृत किया |
+| `audit.craftReject` | Sent the piece {{label}} back to the artisan | {{label}} ಕೃತಿಯನ್ನು ಕುಶಲಕರ್ಮಿಗೆ ಹಿಂದಿರುಗಿಸಲಾಗಿದೆ | {{label}} कृति को कारीगर को लौटाया |
 | `audit.craftRemove` | Took down the piece {{label}} | {{label}} ವಸ್ತು ತೆಗೆದುಹಾಕಲಾಗಿದೆ | चीज़ {{label}} हटाई |
 | `audit.flagDismiss` | Dismissed a report about {{label}} | {{label}} ಕುರಿತ ವರದಿ ತಳ್ಳಿಹಾಕಲಾಗಿದೆ | {{label}} की शिकायत ख़ारिज की |
 | `audit.flagRemove` | Acted on a report about {{label}} | {{label}} ಕುರಿತ ವರದಿಯ ಮೇಲೆ ಕ್ರಮ | {{label}} की शिकायत पर कार्रवाई की |
@@ -965,7 +967,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | Key | English | Kannada | Hindi |
 | --- | --- | --- | --- |
 | `works.add` | List this piece | ಈ ವಸ್ತು ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ | यह चीज़ सूची में जोड़ें |
-| `works.added` | Piece listed. | ವಸ್ತು ಸೇರಿಸಲಾಗಿದೆ. | चीज़ जोड़ दी। |
+| `works.added` | Piece sent for review. It appears in the gallery once a reviewer approves it. | ಕೃತಿಯನ್ನು ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಪರಿಶೀಲಕರು ಅನುಮೋದಿಸಿದ ನಂತರ ಅದು ಗ್ಯಾಲರಿಯಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ. | कृति समीक्षा के लिए भेजी गई। समीक्षक की स्वीकृति के बाद यह गैलरी में दिखेगी। |
 | `works.craft` | Craft | ಕಲೆ | शिल्प |
 | `works.deleted` | Piece removed. | ವಸ್ತು ತೆಗೆಯಲಾಗಿದೆ. | चीज़ हटा दी। |
 | `works.description` | Description | ವಿವರಣೆ | विवरण |
@@ -986,7 +988,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `works.title` | My pieces | ನನ್ನ ವಸ್ತುಗಳು | मेरी चीज़ें |
 | `works.titleEn` | Name in English | ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಹೆಸರು | अंग्रेज़ी में नाम |
 | `works.titleKn` | Name in Kannada | ಕನ್ನಡದಲ್ಲಿ ಹೆಸರು | कन्नड़ में नाम |
-| `works.updated` | Piece updated. | ವಸ್ತು ಬದಲಿಸಲಾಗಿದೆ. | चीज़ बदल दी। |
+| `works.updated` | Changes saved. The piece goes back to a reviewer and returns to the gallery once approved. | ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ. ಕೃತಿ ಮತ್ತೆ ಪರಿಶೀಲನೆಗೆ ಹೋಗುತ್ತದೆ ಮತ್ತು ಅನುಮೋದನೆಯ ನಂತರ ಗ್ಯಾಲರಿಗೆ ಮರಳುತ್ತದೆ. | बदलाव सहेजे गए। कृति फिर से समीक्षा में जाएगी और स्वीकृति के बाद गैलरी में लौटेगी। |
 
 ## Demo world text (shared/seed.js)
 

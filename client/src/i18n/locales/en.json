@@ -586,8 +586,8 @@
     "photo": "Photo",
     "add": "List this piece",
     "saveChanges": "Save changes",
-    "added": "Piece listed.",
-    "updated": "Piece updated.",
+    "added": "Piece sent for review. It appears in the gallery once a reviewer approves it.",
+    "updated": "Changes saved. The piece goes back to a reviewer and returns to the gallery once approved.",
     "deleted": "Piece removed.",
     "empty": "No pieces listed yet. Buyers can only ask about what they can see.",
     "status": {
@@ -828,7 +828,9 @@
     "craftRemove": "Took down the piece {{label}}",
     "verify": "Verified the artisan {{name}}",
     "unverify": "Removed the verified mark from {{name}}",
-    "verifyReject": "Turned down the verification request from {{name}}"
+    "verifyReject": "Turned down the verification request from {{name}}",
+    "craftApprove": "Approved the piece {{label}} for the gallery",
+    "craftReject": "Sent the piece {{label}} back to the artisan"
   },
   "recorder": {
     "tapeLabel": "my story",
