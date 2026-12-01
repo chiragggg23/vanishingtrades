@@ -7,7 +7,9 @@ import { SearchBox } from '../components/Filters.jsx';
 import { auth, enquiries, search } from '../api/index.js';
 import InboxTab from '../pages/dashboard/artisan/InboxTab.jsx';
 import { signInAs } from './utils.jsx';
-import { oid } from '../../../shared/seed.js';
+import { SEED_CERT_CODE, oid } from '../../../shared/seed.js';
+import Verify from '../pages/Verify.jsx';
+import { verifyUrl } from '../lib/verifyUrl.js';
 import { renderApp } from './utils.jsx';
 
 const AXE = { rules: { 'color-contrast': { enabled: false } } };
@@ -79,5 +81,29 @@ describe('enquiry unread state', () => {
     expect(within(row).getByText('New')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: /Open letter/ }));
     await waitFor(() => expect(within(row).queryByText('New')).toBeNull());
+  });
+});
+
+describe('certificate QR code', () => {
+  it('builds the check link for a code', () => {
+    expect(verifyUrl('VT-AB12-CD34', 'https://vanishingtrades.vercel.app')).toBe(
+      'https://vanishingtrades.vercel.app/verify/VT-AB12-CD34',
+    );
+  });
+
+  it('prints a QR code on the certificate that opens its check page', async () => {
+    await renderApp({
+      route: `/verify/${SEED_CERT_CODE}`,
+      ui: (
+        <Routes>
+          <Route path="/verify/:code" element={<Verify />} />
+        </Routes>
+      ),
+    });
+    const qr = await screen.findByRole('img', { name: /Scan to check this certificate/ });
+    expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    expect(
+      screen.getByText(`${window.location.origin}/verify/${SEED_CERT_CODE}`),
+    ).toBeInTheDocument();
   });
 });

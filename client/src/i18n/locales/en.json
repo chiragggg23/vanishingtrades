@@ -413,7 +413,8 @@
     "certifies": "This is to say that",
     "completed": "completed {{title}}, {{weeks}} weeks of {{craft}}, at the bench and in good faith.",
     "master": "Master artisan",
-    "issued": "Issued"
+    "issued": "Issued",
+    "qrAlt": "QR code. Scan to check this certificate online."
   },
   "auth": {
     "signInTitle": "Sign in",

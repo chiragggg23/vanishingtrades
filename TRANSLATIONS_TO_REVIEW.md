@@ -8,7 +8,7 @@ speaker**. Please read each row and fix anything stiff, wrong or too formal. Kee
 (VanishingTrades) and font names in Latin script. Placeholders like `{{name}}` must stay exactly
 as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 
-- UI strings: 730
+- UI strings: 765
 - Strings missing a Kannada or Hindi version: 0
 - Demo world texts (artisan bios, piece names, story lines): 82
 
@@ -242,6 +242,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `dash.findMore` | Find more pieces | ಇನ್ನಷ್ಟು ವಸ್ತುಗಳು | और चीज़ें देखें |
 | `dash.learnerLede` | Applications, the roadmap and your progress log. | ಅರ್ಜಿಗಳು, ಹಂತಗಳು ಮತ್ತು ನಿಮ್ಮ ಪ್ರಗತಿ ದಾಖಲೆ. | आवेदन, कदमों की राह और आपकी प्रगति। |
 | `dash.learnerTitle` | Your apprenticeships | ನಿಮ್ಮ ಶಿಷ್ಯವೃತ್ತಿಗಳು | आपकी शागिर्दी |
+| `dash.newCount` | {{label}} ({{count}} new) | {{label}} ({{count}} ಹೊಸದು) | {{label}} ({{count}} नए) |
 | `dash.reviewQueue` | Open the review desk | ಪರಿಶೀಲನಾ ಮೇಜು ತೆರೆಯಿರಿ | समीक्षा मेज़ खोलें |
 | `dash.reviewerLede` | Stories waiting for a person to read them before they go public. | ಸಾರ್ವಜನಿಕವಾಗುವ ಮುನ್ನ ಯಾರಾದರೂ ಓದಬೇಕಾದ ಕಥೆಗಳು. | वे कहानियाँ जिन्हें सार्वजनिक होने से पहले किसी को पढ़ना है। |
 | `dash.reviewerTitle` | Review desk | ಪರಿಶೀಲನಾ ಮೇಜು | समीक्षा मेज़ |
@@ -337,6 +338,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `enquiry.lede` | Your message goes straight to the artisan. Say what you would like and when you need it. | ನಿಮ್ಮ ಸಂದೇಶ ನೇರವಾಗಿ ಕುಶಲಕರ್ಮಿಗೆ ಹೋಗುತ್ತದೆ. ಏನು ಬೇಕು, ಯಾವಾಗ ಬೇಕು ಎಂದು ಹೇಳಿ. | आपका संदेश सीधे कारीगर तक जाता है। बताइए क्या चाहिए और कब तक। |
 | `enquiry.message` | Your message | ನಿಮ್ಮ ಸಂದೇಶ | आपका संदेश |
 | `enquiry.messageHint` | Quantities, colours, dates. The more specific, the better the reply. | ಎಷ್ಟು, ಯಾವ ಬಣ್ಣ, ಯಾವ ದಿನಾಂಕ. ಸ್ಪಷ್ಟವಾಗಿದ್ದಷ್ಟೂ ಉತ್ತರ ಉತ್ತಮ. | कितनी, कौन से रंग, कौन सी तारीख़। जितना साफ़, उतना अच्छा जवाब। |
+| `enquiry.new` | New | ಹೊಸದು | नया |
 | `enquiry.piece` | Which piece? | ಯಾವ ವಸ್ತು? | कौन सी चीज़? |
 | `enquiry.reopen` | Reopen | ಮತ್ತೆ ತೆರೆಯಿರಿ | फिर खोलें |
 | `enquiry.reopenedToast` | Enquiry reopened. | ವಿಚಾರಣೆ ಮತ್ತೆ ತೆರೆಯಲಾಗಿದೆ. | पूछताछ फिर खुली। |
@@ -352,6 +354,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `enquiry.subject` | Subject | ವಿಷಯ | विषय |
 | `enquiry.title` | Write to {{name}} | {{name}} ಅವರಿಗೆ ಬರೆಯಿರಿ | {{name}} को लिखें |
 | `enquiry.toName` | To {{name}} | {{name}} ಅವರಿಗೆ | {{name}} को |
+| `enquiry.typing` | {{name}} is typing… | {{name}} ಬರೆಯುತ್ತಿದ್ದಾರೆ… | {{name}} लिख रहे हैं… |
 | `enquiry.yourReply` | Your reply | ನಿಮ್ಮ ಉತ್ತರ | आपका जवाब |
 
 ## UI: filters
@@ -560,6 +563,26 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `learner.viewCert` | Certificate {{code}} | ಪ್ರಮಾಣಪತ್ರ {{code}} | प्रमाणपत्र {{code}} |
 | `learner.with` | with {{name}} | {{name}} ಅವರೊಂದಿಗೆ | {{name}} के साथ |
 
+## UI: map
+
+| Key | English | Kannada | Hindi |
+| --- | --- | --- | --- |
+| `map.count_one` | {{count}} artisan on the map | ನಕ್ಷೆಯಲ್ಲಿ {{count}} ಕುಶಲಕರ್ಮಿ | नक्शे पर {{count}} कारीगर |
+| `map.count_other` | {{count}} artisans on the map | ನಕ್ಷೆಯಲ್ಲಿ {{count}} ಕುಶಲಕರ್ಮಿಗಳು | नक्शे पर {{count}} कारीगर |
+| `map.denied` | We could not get your location. Pick a district instead. | ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ಬದಲಿಗೆ ಜಿಲ್ಲೆಯನ್ನು ಆರಿಸಿ. | आपका स्थान नहीं मिल सका। इसके बजाय ज़िला चुनें। |
+| `map.from` | Measure from | ಇಲ್ಲಿಂದ ಅಳೆಯಿರಿ | यहाँ से मापें |
+| `map.km` | {{km}} km away | {{km}} ಕಿ.ಮೀ. ದೂರ | {{km}} कि.मी. दूर |
+| `map.lede` | Where the makers work, across Karnataka. Find the workshops closest to you. | ಕರ್ನಾಟಕದಾದ್ಯಂತ ಕುಶಲಕರ್ಮಿಗಳು ಎಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾರೆ. ನಿಮಗೆ ಹತ್ತಿರದ ಕಾರ್ಯಾಗಾರಗಳನ್ನು ಹುಡುಕಿ. | पूरे कर्नाटक में कारीगर कहाँ काम करते हैं। अपने सबसे पास की कार्यशालाएँ खोजें। |
+| `map.list` | Artisans on the map | ನಕ್ಷೆಯಲ್ಲಿರುವ ಕುಶಲಕರ್ಮಿಗಳು | नक्शे पर कारीगर |
+| `map.locating` | Finding where you are… | ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ಹುಡುಕಲಾಗುತ್ತಿದೆ… | आपका स्थान खोजा जा रहा है… |
+| `map.mapLabel` | Map of artisans in Karnataka | ಕರ್ನಾಟಕದ ಕುಶಲಕರ್ಮಿಗಳ ನಕ್ಷೆ | कर्नाटक के कारीगरों का नक्शा |
+| `map.measuring` | Distances from {{place}}. | {{place}} ಇಂದ ದೂರಗಳು. | {{place}} से दूरियाँ। |
+| `map.nearMe` | Near me | ನನ್ನ ಹತ್ತಿರ | मेरे पास |
+| `map.note` | Positions are approximate: each artisan is placed at their village, or at the centre of their district. | ಸ್ಥಾನಗಳು ಅಂದಾಜು: ಪ್ರತಿ ಕುಶಲಕರ್ಮಿಯನ್ನು ಅವರ ಹಳ್ಳಿಯಲ್ಲಿ ಅಥವಾ ಜಿಲ್ಲೆಯ ಕೇಂದ್ರದಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ. | स्थान अनुमानित हैं: हर कारीगर को उनके गाँव में, या उनके ज़िले के केंद्र में दिखाया गया है। |
+| `map.pickDistrict` | Choose a district | ಜಿಲ್ಲೆಯನ್ನು ಆರಿಸಿ | ज़िला चुनें |
+| `map.title` | Artisan map | ಕುಶಲಕರ್ಮಿಗಳ ನಕ್ಷೆ | कारीगरों का नक्शा |
+| `map.you` | You are here | ನೀವು ಇಲ್ಲಿದ್ದೀರಿ | आप यहाँ हैं |
+
 ## UI: myStories
 
 | Key | English | Kannada | Hindi |
@@ -585,6 +608,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `nav.impact` | Impact | ಪರಿಣಾಮ | असर |
 | `nav.join` | Join | ಸೇರಿ | जुड़ें |
 | `nav.main` | Main | ಮುಖ್ಯ | मुख्य |
+| `nav.map` | Map | ನಕ್ಷೆ | नक्शा |
 | `nav.menu` | Menu | ಮೆನು | मेनू |
 | `nav.signIn` | Sign in | ಒಳಗೆ ಬನ್ನಿ | साइन इन |
 | `nav.signOut` | Sign out | ಹೊರಗೆ ಹೋಗಿ | साइन आउट |
@@ -642,6 +666,19 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `pagination.next` | Next | ಮುಂದಿನದು | अगला |
 | `pagination.page` | Page | ಪುಟ | पन्ना |
 | `pagination.prev` | Previous | ಹಿಂದಿನದು | पिछला |
+
+## UI: piece
+
+| Key | English | Kannada | Hindi |
+| --- | --- | --- | --- |
+| `piece.back` | Back to the gallery | ಗ್ಯಾಲರಿಗೆ ಹಿಂತಿರುಗಿ | गैलरी पर वापस जाएँ |
+| `piece.by` | by | ರಚನೆ: | द्वारा |
+| `piece.materials` | Materials | ಸಾಮಗ್ರಿಗಳು | सामग्री |
+| `piece.noSimilar` | No similar pieces in the gallery yet. | ಗ್ಯಾಲರಿಯಲ್ಲಿ ಇನ್ನೂ ಇದೇ ರೀತಿಯ ಕೃತಿಗಳಿಲ್ಲ. | गैलरी में अभी कोई मिलती-जुलती कृति नहीं है। |
+| `piece.shares` | Shares: {{words}} · {{percent}}% match | ಹಂಚಿಕೊಂಡ ಪದಗಳು: {{words}} · {{percent}}% ಹೊಂದಾಣಿಕೆ | साझा शब्द: {{words}} · {{percent}}% मेल |
+| `piece.similar` | Similar pieces | ಇದೇ ರೀತಿಯ ಕೃತಿಗಳು | मिलती-जुलती कृतियाँ |
+| `piece.similarLede` | Found by comparing the words that describe each piece: rarer shared words count for more (TF-IDF and cosine similarity). | ಪ್ರತಿ ಕೃತಿಯನ್ನು ವಿವರಿಸುವ ಪದಗಳನ್ನು ಹೋಲಿಸಿ ಕಂಡುಹಿಡಿಯಲಾಗಿದೆ: ಅಪರೂಪದ ಸಾಮಾನ್ಯ ಪದಗಳಿಗೆ ಹೆಚ್ಚು ತೂಕ (TF-IDF ಮತ್ತು ಕೊಸೈನ್ ಸಾಮ್ಯತೆ). | हर कृति का वर्णन करने वाले शब्दों की तुलना करके खोजी गईं: दुर्लभ साझा शब्दों का महत्व अधिक है (TF-IDF और कोसाइन समानता)। |
+| `piece.write` | Write to the artisan | ಕುಶಲಕರ್ಮಿಗೆ ಬರೆಯಿರಿ | कारीगर को लिखें |
 
 ## UI: player
 
@@ -824,6 +861,18 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `sdg.g8.short` | A fair living from the craft | ಕಸುಬಿನಿಂದ ನ್ಯಾಯದ ಬದುಕು | हुनर से उचित रोज़ी |
 | `sdg.stampLabel` | UN Sustainable Development Goal {{goal}}: {{name}} | ವಿಶ್ವಸಂಸ್ಥೆಯ ಸುಸ್ಥಿರ ಅಭಿವೃದ್ಧಿ ಗುರಿ {{goal}}: {{name}} | संयुक्त राष्ट्र सतत विकास लक्ष्य {{goal}}: {{name}} |
 
+## UI: search
+
+| Key | English | Kannada | Hindi |
+| --- | --- | --- | --- |
+| `search.kind.artisan` | artisan | ಕುಶಲಕರ್ಮಿ | कारीगर |
+| `search.kind.craft` | craft | ಕರಕುಶಲ | शिल्प |
+| `search.kind.material` | material | ಸಾಮಗ್ರಿ | सामग्री |
+| `search.kind.piece` | piece | ಕೃತಿ | कृति |
+| `search.kind.story` | story | ಕಥೆ | कहानी |
+| `search.kind.tag` | tag | ಟ್ಯಾಗ್ | टैग |
+| `search.suggestions` | Suggestions | ಸಲಹೆಗಳು | सुझाव |
+
 ## UI: state
 
 | Key | English | Kannada | Hindi |
@@ -959,6 +1008,7 @@ as they are. Keys ending in `_one` / `_other` are singular and plural forms.
 | `verify.notFound` | No certificate has the code {{code}}. | {{code}} ಸಂಕೇತದ ಪ್ರಮಾಣಪತ್ರ ಇಲ್ಲ. | {{code}} कोड का कोई प्रमाणपत्र नहीं है। |
 | `verify.notFoundHint` | Check for a mixed-up 0 and O, or 1 and I. Codes never use those letters. | 0 ಮತ್ತು O, ಅಥವಾ 1 ಮತ್ತು I ಗೊಂದಲವಾಗಿದೆಯೇ ನೋಡಿ. ಸಂಕೇತಗಳಲ್ಲಿ ಆ ಅಕ್ಷರಗಳಿಲ್ಲ. | देखें कहीं 0 और O, या 1 और I में गड़बड़ तो नहीं। कोड में ये अक्षर नहीं होते। |
 | `verify.print` | Print certificate | ಪ್ರಮಾಣಪತ್ರ ಮುದ್ರಿಸಿ | प्रमाणपत्र छापें |
+| `verify.qrAlt` | QR code. Scan to check this certificate online. | ಕ್ಯೂಆರ್ ಕೋಡ್. ಈ ಪ್ರಮಾಣಪತ್ರವನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. | क्यूआर कोड। इस प्रमाणपत्र को ऑनलाइन जाँचने के लिए स्कैन करें। |
 | `verify.title` | Check a certificate | ಪ್ರಮಾಣಪತ್ರ ಪರಿಶೀಲಿಸಿ | प्रमाणपत्र जाँचें |
 | `verify.valid` | This certificate is genuine. | ಈ ಪ್ರಮಾಣಪತ್ರ ನಿಜವಾದದ್ದು. | यह प्रमाणपत्र असली है। |
 

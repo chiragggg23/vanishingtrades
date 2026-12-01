@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { verifyUrl } from '../lib/verifyUrl.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { applications } from '../api/index.js';
@@ -12,6 +14,28 @@ import { EmptyScene, LoadingScene } from '../components/ui/Scenes.jsx';
 import CraftArt from '../components/art/CraftArt.jsx';
 import { formatDate } from '../lib/format.js';
 import s from './Verify.module.css';
+
+/** QR code (SVG, made in the browser) that opens this certificate's check page. */
+function CertificateQr({ code }) {
+  const { t } = useTranslation();
+  const url = verifyUrl(code);
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' })
+      .then((svg) => alive && setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return (
+    <figure className={s.qr}>
+      {src && <img src={src} alt={t('verify.qrAlt')} width="96" height="96" />}
+      <figcaption className={s.qrUrl}>{url}</figcaption>
+    </figure>
+  );
+}
 
 function Certificate({ cert }) {
   const { t, i18n } = useTranslation();
@@ -47,6 +71,7 @@ function Certificate({ cert }) {
         <p className={s.code}>
           {t('verify.codeLabel')} <strong>{cert.code}</strong>
         </p>
+        <CertificateQr code={cert.code} />
         <div className={s.seal}>
           <SdgStamp goal={4} size={92} rotate={-12} caption={false} />
         </div>

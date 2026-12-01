@@ -124,3 +124,23 @@
     print-color-adjust: exact;
   }
 }
+
+/* QR code that opens the check page (prints with the certificate). */
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin: var(--s3) auto 0;
+}
+.qr img {
+  background: #fff;
+  padding: 6px;
+  border: 1.5px solid var(--ink);
+}
+.qrUrl {
+  font-size: 0.75rem;
+  word-break: break-all;
+  text-align: center;
+  max-width: 22rem;
+}
