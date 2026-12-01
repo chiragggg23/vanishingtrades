@@ -19,6 +19,16 @@ admin. Each reviewer can work only in their own area of the Review desk; the adm
 of them and also manages people, the audit log and the impact dashboard. New and edited gallery
 pieces wait for the gallery reviewer before they are public.
 
+Five features that each rest on one computer-science idea (the algorithms live in `shared/`):
+
+| Feature | Idea | Where |
+| --- | --- | --- |
+| Similar pieces on every piece page, with the shared words | TF-IDF + cosine similarity | `shared/similar.js` |
+| Search suggestions that forgive spelling mistakes | trie prefix search + Damerau–Levenshtein edit distance | `shared/suggest.js` |
+| Artisan map with "Near me" | MongoDB 2dsphere index + `$geoNear`, Haversine distance | `shared/geo.js` |
+| Live enquiry chat, "typing…" and unread counts | WebSockets (Socket.IO rooms) | `server/src/realtime.js` |
+| QR code on certificates that opens the check page | QR encoding | `client/src/pages/Verify.jsx` |
+
 ## Quick start
 
 Requirements: Node 20+ and npm. MongoDB is optional for trying it out.

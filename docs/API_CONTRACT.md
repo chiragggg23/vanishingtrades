@@ -179,6 +179,15 @@ Body `{ name?, preferredLang? }`. → 200 `User`. 422.
 Query: `q` (name, village, district, bio.en), `craftType`, `district`, `sort` = `name` (default) |
 `experience` (yearsOfPractice desc) | `newest` (createdAt desc), `page`, `limit`. → 200 paginated `Artisan`.
 
+### GET /artisans/map — public → 200 artisans with a known place, each with `location { lat, lng }`
+
+Positions are approximate (village, else district centre, from `shared/geo.js`).
+
+### GET /artisans/near — public. Query `lat`, `lng`, `limit` (default 12, max 50)
+
+→ 200 nearest first (`$geoNear` on a 2dsphere index), each with `location` and `distanceKm`
+(Haversine, 0.1 km). Missing or impossible coordinates → 422.
+
 ### GET /artisans/featured — public
 
 → 200 `Artisan[]` (featured ones, max 6, sorted by name).
@@ -244,6 +253,19 @@ Same body as POST, all optional. → 200 `Craft`. 403 if another artisan; 403 fo
 ### DELETE /crafts/:id — artisan owner, or admin (take-down, audited as `craft.remove`)
 
 → 200 `{ id }`. 403, 404.
+
+### GET /crafts/:id/similar — public → 200 `[{ craft: Craft, score: 0..1, because: string[] }]`
+
+Up to 4 approved pieces most like this one (TF-IDF weights over title, description, materials and
+craft; cosine similarity). 404 if the piece is missing or not approved.
+
+## Search suggestions
+
+### GET /search/suggest — public. Query `q`, `scope` (`gallery` default | `archive`)
+
+→ 200 up to 6 `{ text, kind }` (gallery: piece, artisan, craft, material; archive: story, artisan,
+tag), from public data only. Every typed word must match a word by prefix or within edit distance
+1 (≤ 4 letters) / 2 (swaps count as one edit). `q` shorter than 2 characters → `[]`. Other scope → 422.
 
 ## Enquiries (SDG 8)
 
@@ -329,6 +351,20 @@ Body `{ edits?: { title?, transcript?, translation?, summary? }, note? }`. → 2
 ### POST /review/:storyId/reject
 
 Body `{ note }` (required 5..500). → 200 `Story` (`rejected`, `reviewNote`). 409 unless pending, 422.
+
+### POST /enquiries/:id/read — the buyer or the artisan of that enquiry → 200 `Enquiry` (`unread: false`)
+
+Every `Enquiry` returned to a participant has `unread` (the other side wrote last and you have not
+read it since); always `false` for the admin. Replying marks your side read. 404 for anyone else.
+
+### Live chat (Socket.IO on the API origin)
+
+Connect with `auth: { token }` (the same JWT). Every socket joins `user:<id>`.
+- `enquiry:join` (id, ack) → `{ ok }`: only the buyer, the artisan and the admin may join.
+- `enquiry:typing` (id): relayed to the others in that thread as `{ enquiryId, name }`.
+- Server → `enquiry:reply` `{ enquiry }` to the thread after a reply is saved through REST.
+- Server → `enquiry:new` `{ enquiryId }` to the other person after a reply, and to the artisan
+  after a new enquiry.
 
 ## Gallery review (gallery-reviewer, admin)
 
