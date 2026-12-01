@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { CRAFT_KEYS, DISTRICTS } from '../../../shared/constants.js';
-import { crafts } from '../api/index.js';
+import { crafts, search } from '../api/index.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { useUrlFilters } from '../hooks/useUrlFilters.js';
@@ -13,6 +13,8 @@ import CraftArt from '../components/art/CraftArt.jsx';
 import s from './Listing.module.css';
 
 const KEYS = ['q', 'craftType', 'district', 'minPrice', 'maxPrice', 'sort', 'page'];
+
+const suggestGallery = (q) => search.suggest(q, 'gallery');
 
 export default function Gallery() {
   const { t } = useTranslation();
@@ -52,6 +54,7 @@ export default function Gallery() {
             onSearch={(q) => update({ q })}
             label={t('gallery.searchLabel')}
             placeholder={t('gallery.searchPlaceholder')}
+            suggest={suggestGallery}
           />
           <SelectFilter
             label={t('filters.craft')}

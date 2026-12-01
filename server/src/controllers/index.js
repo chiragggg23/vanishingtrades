@@ -43,6 +43,10 @@ export const craftsC = {
   remove: h(async (req, res) => ok(res, await catalog.deleteCraft(req.user, req.params.id))),
 };
 
+export const searchC = {
+  suggest: h(async (req, res) => ok(res, await catalog.suggestSearch(req.query))),
+};
+
 export const galleryReviewC = {
   queue: h(async (req, res) => ok(res, await catalog.galleryQueue(req.query))),
   approve: h(async (req, res) => ok(res, await catalog.approveCraft(req.user, req.params.craftId))),

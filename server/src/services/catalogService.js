@@ -3,6 +3,13 @@ import { Application, Apprenticeship, Artisan, Craft, Story } from '../models/in
 import { AREA_ROLE, CRAFT_TYPES } from '../../../shared/constants.js';
 import { VERIFY_MSG } from '../../../shared/rules.js';
 import { similarPieces } from '../../../shared/similar.js';
+import {
+  SUGGEST_SCOPES,
+  SUGGEST_SCOPE_ERROR,
+  buildIndex,
+  suggest,
+  suggestEntries,
+} from '../../../shared/suggest.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
 import {
   V,
@@ -207,6 +214,21 @@ export async function similarCrafts(id) {
     score: r.score,
     because: r.because,
   }));
+}
+
+/** Search-box suggestions from public data (trie prefix search + edit distance). */
+export async function suggestSearch({ q, scope = 'gallery' }) {
+  if (!SUGGEST_SCOPES.includes(scope)) fail(422, MSG.invalid, { errors: SUGGEST_SCOPE_ERROR });
+  const [crafts, stories, artisans] = await Promise.all([
+    scope === 'gallery'
+      ? Craft.find(PUBLIC_CRAFT, { title: 1, materials: 1, artisanId: 1 }).lean()
+      : [],
+    scope === 'archive'
+      ? Story.find({ status: 'approved' }, { title: 1, tags: 1, artisanId: 1 }).lean()
+      : [],
+    Artisan.find({}, { name: 1 }).lean(),
+  ]);
+  return suggest(buildIndex(suggestEntries(scope, plain({ crafts, stories, artisans }))), q);
 }
 
 export async function updateCraft(user, id, body) {

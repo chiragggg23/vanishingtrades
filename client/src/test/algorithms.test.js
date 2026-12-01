@@ -1,4 +1,5 @@
 import { similarPieces, tokenize } from '../../../shared/similar.js';
+import { Trie, buildIndex, levenshtein, suggest } from '../../../shared/suggest.js';
 
 const piece = (id, title, description, materials, craftType = 'channapatna') => ({
   id,
@@ -46,5 +47,49 @@ describe('similar pieces (TF-IDF + cosine)', () => {
       piece(`x${i}`, `Lac toy ${i}`, 'Turned on the lathe.', ['aale wood']),
     );
     expect(similarPieces(horse, [horse, ...many], 4)).toHaveLength(4);
+  });
+});
+
+describe('search suggestions (trie + edit distance)', () => {
+  const entries = [
+    { text: 'Channapatna toys', kind: 'craft' },
+    { text: 'Rocking horse', kind: 'piece' },
+    { text: 'Kempamma', kind: 'artisan' },
+    { text: 'Lathe tops', kind: 'piece' },
+    { text: 'Late bloom vase', kind: 'piece' },
+    { text: 'lac', kind: 'material' },
+  ];
+  const index = buildIndex(entries);
+
+  it('measures edit distance (insert, delete, change one letter at a time)', () => {
+    expect(levenshtein('kitten', 'sitting')).toBe(3);
+    expect(levenshtein('', 'abc')).toBe(3);
+    expect(levenshtein('lac', 'lac')).toBe(0);
+  });
+
+  it('finds words by prefix with the trie', () => {
+    const trie = new Trie();
+    trie.insert('rocking', 1);
+    trie.insert('rock', 2);
+    trie.insert('lathe', 3);
+    expect(trie.withPrefix('roc').sort()).toEqual([1, 2]);
+    expect(trie.withPrefix('x')).toEqual([]);
+  });
+
+  it('suggests by prefix, then by close spelling', () => {
+    expect(suggest(index, 'roc')[0]).toEqual({ text: 'Rocking horse', kind: 'piece' });
+    expect(suggest(index, 'chanapatna')).toEqual([{ text: 'Channapatna toys', kind: 'craft' }]);
+    const lath = suggest(index, 'lath').map((s) => s.text);
+    expect(lath[0]).toBe('Lathe tops');
+    expect(lath).toContain('Late bloom vase');
+  });
+
+  it('ignores queries shorter than two letters and limits the list', () => {
+    expect(suggest(index, 'c')).toEqual([]);
+    expect(suggest(index, '  ')).toEqual([]);
+    const many = buildIndex(
+      Array.from({ length: 20 }, (_, i) => ({ text: `Lac toy ${i}`, kind: 'piece' })),
+    );
+    expect(suggest(many, 'lac')).toHaveLength(6);
   });
 });

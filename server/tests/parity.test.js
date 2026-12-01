@@ -758,6 +758,46 @@ const scenarios = {
     expect(again.body.data.map((x) => x.craft.id)).not.toContain(made.body.data.id);
   },
 
+  async 'search suggestions forgive spelling mistakes'(api) {
+    const ask = (label, q, scope) =>
+      api.call(
+        label,
+        'GET',
+        '/search/suggest',
+        { query: scope ? { q, scope } : { q } },
+        (b) => b.data ?? b.message,
+      );
+    const roc = await ask('prefix of a piece title', 'roc');
+    expect(roc.status).toBe(200);
+    expect(roc.body.data[0]).toEqual({ text: 'Small rocking horse', kind: 'piece' });
+    expect(roc.body.data.length).toBeLessThanOrEqual(6);
+    const typo = await ask('craft name with a missing letter', 'chanapatna');
+    expect(typo.body.data).toContainEqual({ text: 'Channapatna toys', kind: 'craft' });
+    const short = await ask('one letter', 'c');
+    expect(short.body.data).toEqual([]);
+    const story = await ask('artisan in the archive', 'kemp', 'archive');
+    expect(story.body.data).toContainEqual({ text: 'Kempamma', kind: 'artisan' });
+    const bad = await ask('unknown scope', 'roc', 'everything');
+    expect(bad.status).toBe(422);
+    await api.call(
+      'a pending piece',
+      'POST',
+      '/crafts',
+      {
+        token: await api.login('artisan'),
+        body: {
+          title: { en: 'Zebra stool' },
+          craftType: 'channapatna',
+          description: { en: 'A striped stool.' },
+          materials: ['aale wood'],
+        },
+      },
+      (b) => b.data.reviewStatus,
+    );
+    const zeb = await ask('pending pieces are not suggested', 'zebra');
+    expect(zeb.body.data.map((s) => s.text)).not.toContain('Zebra stool');
+  },
+
   async 'story pipeline from draft to the public archive'(api) {
     const me = await api.login('artisan');
     const rev = await api.login('story-reviewer');

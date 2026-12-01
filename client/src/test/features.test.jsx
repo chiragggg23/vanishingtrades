@@ -2,6 +2,9 @@ import { screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { Route, Routes } from 'react-router-dom';
 import PieceDetail from '../pages/PieceDetail.jsx';
+import userEvent from '@testing-library/user-event';
+import { SearchBox } from '../components/Filters.jsx';
+import { search } from '../api/index.js';
 import { oid } from '../../../shared/seed.js';
 import { renderApp } from './utils.jsx';
 
@@ -26,8 +29,34 @@ describe('piece page', () => {
       expect.stringContaining(`?craft=${id}`),
     );
     const similar = await screen.findByRole('region', { name: 'Similar pieces' });
-    expect(within(similar).getAllByRole('listitem').length).toBeGreaterThan(0);
+    expect((await within(similar).findAllByRole('listitem')).length).toBeGreaterThan(0);
     expect(within(similar).getAllByText(/^Shares:/).length).toBeGreaterThan(0);
     expect(await axe(container, AXE)).toHaveNoViolations();
+  });
+});
+
+describe('search suggestions', () => {
+  it('suggests the right spelling and searches for it with the keyboard', async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn();
+    await renderApp({
+      ui: (
+        <SearchBox
+          value=""
+          onSearch={onSearch}
+          label="Search the gallery"
+          suggest={(q) => search.suggest(q, 'gallery')}
+        />
+      ),
+    });
+    const box = screen.getByRole('combobox', { name: 'Search the gallery' });
+    await user.type(box, 'chanapatna');
+    const option = await screen.findByRole('option', { name: /Channapatna toys/ });
+    expect(box).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{ArrowDown}');
+    expect(box).toHaveAttribute('aria-activedescendant', option.id);
+    await user.keyboard('{Enter}');
+    expect(onSearch).toHaveBeenCalledWith('Channapatna toys');
+    expect(box).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { archive } from '../api/index.js';
+import { archive, search } from '../api/index.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { useUrlFilters } from '../hooks/useUrlFilters.js';
@@ -12,6 +12,8 @@ import { StoryTicket } from '../components/Tickets.jsx';
 import s from './Listing.module.css';
 
 const KEYS = ['q', 'language', 'craftType', 'sort', 'page'];
+
+const suggestArchive = (q) => search.suggest(q, 'archive');
 
 export default function Archive() {
   const { t } = useTranslation();
@@ -39,6 +41,7 @@ export default function Archive() {
             value={f.q}
             onSearch={(q) => update({ q })}
             label={t('archive.searchLabel')}
+            suggest={suggestArchive}
             placeholder={t('archive.searchPlaceholder')}
           />
           <SelectFilter

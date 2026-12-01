@@ -114,3 +114,46 @@
 .go {
   flex-shrink: 0;
 }
+
+/* Suggestions under the search box (combobox listbox). */
+.comboWrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.comboWrap :global(.field-input) {
+  width: 100%;
+}
+.listbox {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--paper-light);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.option,
+.optionOn {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 44px;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+.optionOn,
+.option:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.kind {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  white-space: nowrap;
+}

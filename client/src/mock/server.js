@@ -28,6 +28,13 @@ import {
 } from '../../../shared/rules.js';
 import { mockProcess } from '../../../shared/mockAi.js';
 import { similarPieces } from '../../../shared/similar.js';
+import {
+  SUGGEST_SCOPES,
+  SUGGEST_SCOPE_ERROR,
+  buildIndex,
+  suggest,
+  suggestEntries,
+} from '../../../shared/suggest.js';
 import { impactDashboard, impactTotals, isSampleWorld } from '../../../shared/impact.js';
 import { getDb, resetDb, save } from './db.js';
 
@@ -427,6 +434,16 @@ on('POST', '/crafts', (db, ctx) => {
   return [201, craftOut(db, c)];
 });
 const isGalleryReviewer = (user) => ['admin', AREA_ROLE.gallery].includes(user?.role);
+on('GET', '/search/suggest', (db, { query }) => {
+  const scope = query.scope || 'gallery';
+  if (!SUGGEST_SCOPES.includes(scope)) fail(422, MSG.invalid, { errors: SUGGEST_SCOPE_ERROR });
+  const data = {
+    crafts: scope === 'gallery' ? publicCrafts(db) : [],
+    stories: scope === 'archive' ? db.stories.filter((st) => st.status === 'approved') : [],
+    artisans: db.artisans,
+  };
+  return [200, suggest(buildIndex(suggestEntries(scope, data)), query.q)];
+});
 on('GET', '/crafts/:id/similar', (db, ctx) => {
   const c = byId(db.crafts, ctx.params.id) || fail(404, MSG.notFound);
   if (!isPublicCraft(c)) fail(404, MSG.notFound);

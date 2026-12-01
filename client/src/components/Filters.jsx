@@ -1,19 +1,93 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import s from './Filters.module.css';
 
-/** Search box that commits on submit (Enter or the button). */
-export function SearchBox({ value, onSearch, label, placeholder }) {
+/**
+ * Search box that commits on submit (Enter or the button). With `suggest(q)` it becomes a
+ * combobox: after 200 ms without typing it asks for spelling-tolerant suggestions; arrow keys
+ * move through them, Enter picks one, Escape closes the list.
+ */
+export function SearchBox({ value, onSearch, label, placeholder, suggest }) {
   const { t } = useTranslation();
   const id = useId();
+  const listId = `${id}-list`;
   const [q, setQ] = useState(value);
+  const [items, setItems] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const typed = useRef(false);
   useEffect(() => setQ(value), [value]);
+
+  useEffect(() => {
+    if (!suggest || !typed.current) return undefined;
+    const text = q.trim();
+    if (text.length < 2) {
+      setItems([]);
+      setOpen(false);
+      return undefined;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      suggest(text)
+        .then((list) => {
+          if (!alive) return;
+          setItems(list);
+          setOpen(list.length > 0);
+          setActive(-1);
+        })
+        .catch(() => alive && setOpen(false));
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [q, suggest]);
+
+  const pick = (text) => {
+    typed.current = false;
+    setQ(text);
+    setOpen(false);
+    setActive(-1);
+    onSearch(text);
+  };
+  const onKeyDown = (e) => {
+    if (!open || !items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((a) => (a + 1) % items.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault();
+      pick(items[active].text);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+      setActive(-1);
+    }
+  };
+  const optionId = (i) => `${id}-opt-${i}`;
+  const combo = suggest
+    ? {
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-expanded': open,
+        'aria-controls': listId,
+        'aria-activedescendant': open && active >= 0 ? optionId(active) : undefined,
+        autoComplete: 'off',
+        onKeyDown,
+        onBlur: () => setTimeout(() => setOpen(false), 150),
+      }
+    : {};
+
   return (
     <form
       role="search"
       className={s.search}
       onSubmit={(e) => {
         e.preventDefault();
+        setOpen(false);
         onSearch(q.trim());
       }}
     >
@@ -21,14 +95,46 @@ export function SearchBox({ value, onSearch, label, placeholder }) {
         {label}
       </label>
       <div className={s.searchRow}>
-        <input
-          id={id}
-          type="search"
-          className="field-input"
-          value={q}
-          placeholder={placeholder}
-          onChange={(e) => setQ(e.target.value)}
-        />
+        <div className={s.comboWrap}>
+          <input
+            id={id}
+            type={suggest ? 'text' : 'search'}
+            className="field-input"
+            value={q}
+            placeholder={placeholder}
+            onChange={(e) => {
+              typed.current = true;
+              setQ(e.target.value);
+            }}
+            {...combo}
+          />
+          {suggest && (
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={t('search.suggestions')}
+              className={s.listbox}
+              hidden={!open}
+            >
+              {items.map((it, i) => (
+                <li
+                  key={`${it.kind}-${it.text}`}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={i === active}
+                  className={i === active ? s.optionOn : s.option}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    pick(it.text);
+                  }}
+                >
+                  <span>{it.text}</span>{' '}
+                  <span className={s.kind}>{t(`search.kind.${it.kind}`)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <button type="submit" className={s.go}>
           {t('common.search')}
         </button>

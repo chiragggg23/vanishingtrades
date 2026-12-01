@@ -896,5 +896,16 @@
     "similarLede": "Found by comparing the words that describe each piece: rarer shared words count for more (TF-IDF and cosine similarity).",
     "shares": "Shares: {{words}} · {{percent}}% match",
     "noSimilar": "No similar pieces in the gallery yet."
+  },
+  "search": {
+    "suggestions": "Suggestions",
+    "kind": {
+      "piece": "piece",
+      "artisan": "artisan",
+      "craft": "craft",
+      "material": "material",
+      "story": "story",
+      "tag": "tag"
+    }
   }
 }
