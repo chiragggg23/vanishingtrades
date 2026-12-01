@@ -14,7 +14,10 @@ Development Goals:
 | **SDG 11.4**, safeguarding cultural heritage         | the reviewed story archive in Kannada, Hindi and English                     |
 | **SDG 4**, quality education                         | apprenticeships, a five-step roadmap, progress logs, verifiable certificates |
 
-Roles: artisan, learner, buyer, reviewer, admin.
+Roles: artisan, learner, buyer, four area reviewers (story, gallery, verification, report) and one
+admin. Each reviewer can work only in their own area of the Review desk; the admin can work in all
+of them and also manages people, the audit log and the impact dashboard. New and edited gallery
+pieces wait for the gallery reviewer before they are public.
 
 ## Quick start
 
@@ -50,7 +53,8 @@ With your own MongoDB or Atlas: copy `server/.env.example` to `server/.env`, set
 `npm run seed` and `npm run dev` in `server/`.
 
 Demo accounts (mock and seeded database): `demo-<role>@vanishingtrades.test` / `demo1234` for
-`artisan`, `learner`, `buyer`, `reviewer`, `admin`.
+`artisan`, `learner`, `buyer`, `story-reviewer`, `gallery-reviewer`, `verification-reviewer`,
+`report-reviewer`, `admin`.
 
 ## Tests
 

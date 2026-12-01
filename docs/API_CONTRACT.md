@@ -156,7 +156,7 @@ Errors: 422 field errors; 401 `"Email or password is wrong."`; 403 `ACCOUNT_PAUS
 
 Body `{ name, email, password, role }` with role `artisan|learner|buyer`. Registering as artisan also creates
 an empty Artisan profile (`craftType: "pottery"`, `village`/`district: "—"`, to be edited). → 201
-`{ token, user }`. Errors: 422 (role `reviewer`/`admin` is a 422 on `role`); 409 `email` already registered.
+`{ token, user }`. Errors: 422 (any reviewer role or `admin` is a 422 on `role`); 409 `email` already registered.
 
 ### GET /auth/me — signed in
 
@@ -229,7 +229,13 @@ Query: `q` (title.en, title.kn, title.hi, description.en, materials, artisan nam
 
 Body `{ title, craftType, description, materials?, priceMin?, priceMax?, imageUrl? }`. → 201 `Craft`. 422.
 
-### GET /crafts/:id — public → 200 `Craft`. 404.
+### GET /crafts/:id — public → 200 `Craft`. 404, also for a piece that is not approved unless the
+caller is its artisan, a gallery reviewer or the admin (optional sign-in).
+
+Every `Craft` carries `reviewStatus` (`pending` | `approved` | `rejected`), `reviewNote` and
+`reviewedAt`. Creating or editing a piece sets `pending`; public lists, profiles, counts, impact and
+enquiries only use approved pieces (422 on `craftId` for an enquiry about a piece not yet in the
+gallery).
 
 ### PUT /crafts/:id — artisan owner
 
@@ -309,7 +315,7 @@ audio, segment times split `durationSec` evenly (rounded to 0.1 s); without audi
 translation of non-English segments is `"[Sample translation] " + text`; English stories copy the
 transcript. Summary: `"Sample summary: " + first segment of translation`, cut to 600 characters.
 
-## Review (reviewer, admin)
+## Review (story-reviewer, admin)
 
 ### GET /review/queue → 200 paginated `Story` (pending), submittedAt asc.
 
@@ -323,6 +329,18 @@ Body `{ edits?: { title?, transcript?, translation?, summary? }, note? }`. → 2
 ### POST /review/:storyId/reject
 
 Body `{ note }` (required 5..500). → 200 `Story` (`rejected`, `reviewNote`). 409 unless pending, 422.
+
+## Gallery review (gallery-reviewer, admin)
+
+### GET /gallery-review/queue → 200 paginated `Craft` (pending), updatedAt asc.
+
+### POST /gallery-review/:craftId/approve → 200 `Craft` (`approved`). 409 unless pending. Audited as
+`craft.approve`.
+
+### POST /gallery-review/:craftId/reject
+
+Body `{ note }` (required 5..500). → 200 `Craft` (`rejected`, `reviewNote`). 409 unless pending, 422.
+Audited as `craft.reject`.
 
 ## Archive (SDG 11.4, public)
 
@@ -433,23 +451,23 @@ artisan creates an empty profile if missing. Audited `user.role`. → 200 `User`
 
 `user.pause` / `user.reactivate`. → 200 `User`.
 
-### GET /admin/flags — admin. Query `status` (`open` default | `resolved` | `all`), `page`, `limit`; newest
+### GET /admin/flags — report-reviewer, admin. Query `status` (`open` default | `resolved` | `all`), `page`, `limit`; newest
 
 first. → 200 paginated `Flag`.
 
-### POST /admin/flags/:id/resolve — admin. Body `{ action: "dismiss"|"remove" }`. `remove` deletes the story
+### POST /admin/flags/:id/resolve — report-reviewer, admin. Body `{ action: "dismiss"|"remove" }`. `remove` deletes the story
 
 or craft, or pauses the artisan's account. Already resolved → 409. Audited `flag.dismiss` / `flag.remove`.
 → 200 `Flag`.
 
 ### GET /admin/audit — admin. Query `page`, `limit`; newest first. → 200 paginated `AuditEntry`.
 
-### GET /admin/verifications — admin
+### GET /admin/verifications — verification-reviewer, admin
 
 Query `status` (`pending` default, `verified`, `rejected`, `all`; anything else is read as `pending`),
 `page`, `limit`. Oldest request first. → 200 paginated `VerificationItem`.
 
-### POST /admin/verifications/:artisanId/decide — admin
+### POST /admin/verifications/:artisanId/decide — verification-reviewer, admin
 
 Body `{ action: "approve"|"reject", reason? (5–300, required for reject) }`. `approve` moves `pending`
 to `verified`. `reject` moves `pending` or `verified` to `rejected` (so an admin can also take a mark
@@ -478,6 +496,6 @@ Re-seeds the demo world.
 
 12 artisans (two per craft), 24 works, 13 stories (kn/hi/en; 9 approved, 2 pending, 1 rejected, 1 draft),
 6 apprenticeship openings, 4 enquiries, 5 applications (one completed with certificate `VT-7K3M-9QX2`),
-3 open flags, and demo accounts `demo-<role>@vanishingtrades.test` / `demo1234` for all five roles. The demo
+3 open flags, and demo accounts `demo-<role>@vanishingtrades.test` / `demo1234` for all eight roles. The demo
 artisan account owns artisan profile 1 (Kempamma, Channapatna). Seed dates are relative to the moment of
 seeding so the six-month charts always have data.
