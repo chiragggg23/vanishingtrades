@@ -27,6 +27,7 @@ import {
   verifyDecision,
 } from '../../../shared/rules.js';
 import { mockProcess } from '../../../shared/mockAi.js';
+import { similarPieces } from '../../../shared/similar.js';
 import { impactDashboard, impactTotals, isSampleWorld } from '../../../shared/impact.js';
 import { getDb, resetDb, save } from './db.js';
 
@@ -426,6 +427,18 @@ on('POST', '/crafts', (db, ctx) => {
   return [201, craftOut(db, c)];
 });
 const isGalleryReviewer = (user) => ['admin', AREA_ROLE.gallery].includes(user?.role);
+on('GET', '/crafts/:id/similar', (db, ctx) => {
+  const c = byId(db.crafts, ctx.params.id) || fail(404, MSG.notFound);
+  if (!isPublicCraft(c)) fail(404, MSG.notFound);
+  return [
+    200,
+    similarPieces(c, publicCrafts(db)).map((r) => ({
+      craft: craftOut(db, r.craft),
+      score: r.score,
+      because: r.because,
+    })),
+  ];
+});
 on('GET', '/crafts/:id', (db, ctx) => {
   const c = byId(db.crafts, ctx.params.id) || fail(404, MSG.notFound);
   // Like the server's optional sign-in: an unusable token is treated as no token here.

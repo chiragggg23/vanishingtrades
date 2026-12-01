@@ -52,6 +52,7 @@ r.get('/crafts', craftsC.list);
 r.get('/crafts/mine', auth('artisan'), craftsC.mine);
 r.post('/crafts', auth('artisan'), v(schemas.craft), craftsC.create);
 r.get('/crafts/:id', optionalAuth, craftsC.getOne);
+r.get('/crafts/:id/similar', craftsC.similar);
 r.put('/crafts/:id', auth('artisan'), v(schemas.craft, partial), craftsC.update);
 r.delete('/crafts/:id', auth('artisan', 'admin'), craftsC.remove);
 

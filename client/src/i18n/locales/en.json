@@ -886,5 +886,15 @@
     "send": "Send",
     "approved": "“{{title}}” is now in the gallery.",
     "sentBack": "“{{title}}” was sent back to the artisan."
+  },
+  "piece": {
+    "back": "Back to the gallery",
+    "by": "by",
+    "materials": "Materials",
+    "write": "Write to the artisan",
+    "similar": "Similar pieces",
+    "similarLede": "Found by comparing the words that describe each piece: rarer shared words count for more (TF-IDF and cosine similarity).",
+    "shares": "Shares: {{words}} · {{percent}}% match",
+    "noSimilar": "No similar pieces in the gallery yet."
   }
 }

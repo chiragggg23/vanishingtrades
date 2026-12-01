@@ -1,0 +1,65 @@
+.back {
+  margin: var(--s4) 0 0;
+}
+.back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.piece {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+  padding: var(--s4) 0 var(--s7);
+}
+@media (min-width: 760px) {
+  .piece {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+.art {
+  background: var(--paper-light);
+  border: 2px solid var(--ink);
+  padding: var(--s4);
+  max-width: 28rem;
+}
+.photo {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.title {
+  font-size: var(--fs-2xl);
+  margin: var(--s2) 0;
+}
+.by {
+  font-family: var(--font-hand);
+  font-style: var(--hand-style, normal);
+  font-weight: var(--hand-weight, 600);
+  font-size: 1.4rem;
+  margin: 0 0 var(--s3);
+}
+.price {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+  margin: var(--s5) 0;
+}
+.similar {
+  border-top: 2px dashed var(--ink-soft);
+  padding: var(--s6) 0;
+}
+.similar h2 {
+  margin: 0 0 var(--s2);
+}
+.shares {
+  margin: var(--s2) 0 0;
+  font-size: 0.95rem;
+}

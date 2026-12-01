@@ -36,6 +36,7 @@ export const craftsC = {
   mine: h(async (req, res) => ok(res, await catalog.myCrafts(req.user))),
   create: h(async (req, res) => ok(res, await catalog.createCraft(req.user, req.body), 201)),
   getOne: h(async (req, res) => ok(res, await catalog.getCraft(req.params.id, req.user))),
+  similar: h(async (req, res) => ok(res, await catalog.similarCrafts(req.params.id))),
   update: h(async (req, res) =>
     ok(res, await catalog.updateCraft(req.user, req.params.id, req.body)),
   ),

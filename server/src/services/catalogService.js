@@ -2,6 +2,7 @@
 import { Application, Apprenticeship, Artisan, Craft, Story } from '../models/index.js';
 import { AREA_ROLE, CRAFT_TYPES } from '../../../shared/constants.js';
 import { VERIFY_MSG } from '../../../shared/rules.js';
+import { similarPieces } from '../../../shared/similar.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
 import {
   V,
@@ -9,6 +10,7 @@ import {
   artisanOut,
   artisanOwnerOut,
   audit,
+  byIds,
   ensureArtisanProfile,
   findPlain,
   mustFind,
@@ -188,6 +190,23 @@ export async function getCraft(id, user = null) {
   if (!approved && !isGalleryReviewer(user) && !(user && a?.userId === user.id))
     fail(404, MSG.notFound);
   return V.craftView(c, a);
+}
+
+/** Up to 4 approved pieces most like an approved piece (TF-IDF + cosine, shared/similar.js). */
+export async function similarCrafts(id) {
+  const c = await mustFind(Craft, id);
+  if ((c.reviewStatus || 'approved') !== 'approved') fail(404, MSG.notFound);
+  const pool = plain(await Craft.find(PUBLIC_CRAFT).lean());
+  const found = similarPieces(c, pool);
+  const artisans = await byIds(
+    Artisan,
+    found.map((r) => r.craft.artisanId),
+  );
+  return found.map((r) => ({
+    craft: V.craftView(r.craft, artisans[r.craft.artisanId]),
+    score: r.score,
+    because: r.because,
+  }));
 }
 
 export async function updateCraft(user, id, body) {

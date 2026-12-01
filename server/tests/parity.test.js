@@ -698,6 +698,66 @@ const scenarios = {
     expect(ver.status).toBe(200);
   },
 
+  async 'similar pieces for a piece page'(api) {
+    const sim = await api.call(
+      'similar to the first piece',
+      'GET',
+      `/crafts/${C(1)}/similar`,
+      {},
+      (b) => b.data.map((x) => [x.craft.id, x.score, x.because]),
+    );
+    expect(sim.status).toBe(200);
+    expect(sim.body.data.length).toBeGreaterThan(0);
+    expect(sim.body.data.length).toBeLessThanOrEqual(4);
+    for (const x of sim.body.data) {
+      expect(x.craft.id).not.toBe(C(1));
+      expect(x.score).toBeGreaterThan(0);
+      expect(x.score).toBeLessThanOrEqual(1);
+      expect(x.craft.artisan.name).toBeTruthy();
+    }
+    const scores = sim.body.data.map((x) => x.score);
+    expect([...scores].sort((a, b) => b - a)).toEqual(scores);
+    const missing = await api.call(
+      'similar to an unknown piece',
+      'GET',
+      `/crafts/${C(99)}/similar`,
+      {},
+      msg,
+    );
+    expect(missing.status).toBe(404);
+    const made = await api.call(
+      'a new piece waits for review',
+      'POST',
+      '/crafts',
+      {
+        token: await api.login('artisan'),
+        body: {
+          title: { en: 'Lac top' },
+          craftType: 'channapatna',
+          description: { en: 'A spinning top turned on the lathe.' },
+          materials: ['aale wood', 'lac'],
+        },
+      },
+      (b) => b.data.reviewStatus,
+    );
+    const hidden = await api.call(
+      'similar to a pending piece',
+      'GET',
+      `/crafts/${made.body.data.id}/similar`,
+      {},
+      msg,
+    );
+    expect(hidden.status).toBe(404);
+    const again = await api.call(
+      'pending pieces are never suggested',
+      'GET',
+      `/crafts/${C(1)}/similar`,
+      {},
+      (b) => b.data.map((x) => x.craft.id),
+    );
+    expect(again.body.data.map((x) => x.craft.id)).not.toContain(made.body.data.id);
+  },
+
   async 'story pipeline from draft to the public archive'(api) {
     const me = await api.login('artisan');
     const rev = await api.login('story-reviewer');

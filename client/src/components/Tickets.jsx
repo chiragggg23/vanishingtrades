@@ -31,7 +31,7 @@ export function CraftTicket({ craft }) {
         <div>
           <p className="caption">{t(`craft.${craft.craftType}`)}</p>
           <h3 className={s.title}>
-            <Link to={`/artisans/${craft.artisanId}?craft=${craft.id}`} className={s.stretch}>
+            <Link to={`/gallery/${craft.id}`} className={s.stretch}>
               {title}
             </Link>
           </h3>
