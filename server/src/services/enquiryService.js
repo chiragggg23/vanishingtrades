@@ -2,10 +2,12 @@
 import { randomUUID } from 'node:crypto';
 import { Artisan, Craft, Enquiry, User } from '../models/index.js';
 import { pageParams, paginate } from '../../../shared/search.js';
+import { enquirySide, isUnread } from '../../../shared/rules.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
 import { V, byIds, findPlain, myArtisan } from './common.js';
+import { notifyReply } from '../realtime.js';
 
-async function viewMany(list) {
+async function viewMany(list, user = null) {
   const users = await byIds(
     User,
     list.flatMap((e) => [e.buyerId, ...e.replies.map((r) => r.authorId)]),
@@ -18,16 +20,24 @@ async function viewMany(list) {
     Craft,
     list.map((e) => e.craftId),
   );
-  return list.map((e) =>
-    V.enquiryView(e, {
+  return list.map((e) => {
+    const artisan = artisans[e.artisanId];
+    const side = user ? enquirySide(e, user.id, artisan?.userId) : null;
+    return V.enquiryView(e, {
       buyer: users[e.buyerId],
-      artisan: artisans[e.artisanId],
+      artisan,
       craft: e.craftId ? crafts[e.craftId] : null,
       usersById: users,
-    }),
-  );
+      unread: isUnread(e, side, user?.id),
+    });
+  });
 }
-const viewOne = async (e) => (await viewMany([e]))[0];
+const viewOne = async (e, user) => (await viewMany([e], user))[0];
+
+async function sideOf(user, e) {
+  const a = await findPlain(Artisan, e.artisanId);
+  return enquirySide(e, user.id, a?.userId);
+}
 
 async function isParticipant(user, e) {
   if (e.buyerId === user.id) return true;
@@ -52,8 +62,9 @@ export async function create(user, body) {
     message: body.message,
     status: 'open',
     replies: [],
+    readAt: { buyer: new Date(), artisan: null },
   });
-  return viewOne(plain(doc.toObject()));
+  return viewOne(plain(doc.toObject()), user);
 }
 
 export async function list(user, query) {
@@ -69,13 +80,26 @@ export async function list(user, query) {
     Enquiry.find(filter).sort({ updatedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
     Enquiry.countDocuments(filter),
   ]);
-  return { items: await viewMany(plain(docs)), pagination: paginate(page, limit, total) };
+  return { items: await viewMany(plain(docs), user), pagination: paginate(page, limit, total) };
 }
 
 export async function getOne(user, id) {
   const e = await findPlain(Enquiry, id);
   if (!e || (user.role !== 'admin' && !(await isParticipant(user, e)))) fail(404, MSG.notFound);
-  return viewOne(e);
+  return viewOne(e, user);
+}
+
+/** The signed-in participant has read the thread up to now. */
+export async function markRead(user, id) {
+  const e = await findPlain(Enquiry, id);
+  const side = e && (await sideOf(user, e));
+  if (!side) fail(404, MSG.notFound);
+  const doc = await Enquiry.findByIdAndUpdate(
+    id,
+    { $set: { [`readAt.${side}`]: new Date() } },
+    { new: true, timestamps: false },
+  ).lean();
+  return viewOne(plain(doc), user);
 }
 
 export async function reply(user, id, { message }) {
@@ -90,16 +114,21 @@ export async function reply(user, id, { message }) {
       $push: {
         replies: { id: randomUUID(), authorId: toId(user.id), message, createdAt: new Date() },
       },
-      $set: { status: e.buyerId === user.id ? 'open' : 'answered' },
+      $set: {
+        status: e.buyerId === user.id ? 'open' : 'answered',
+        [`readAt.${await sideOf(user, e)}`]: new Date(),
+      },
     },
     { new: true },
   ).lean();
-  return viewOne(plain(doc));
+  const out = await viewOne(plain(doc), user);
+  notifyReply(out, plain(doc));
+  return out;
 }
 
 export async function setStatus(user, id, { status }) {
   const e = await findPlain(Enquiry, id);
   if (!e || !(await isParticipant(user, e))) fail(404, MSG.notFound);
   const doc = await Enquiry.findByIdAndUpdate(id, { $set: { status } }, { new: true }).lean();
-  return viewOne(plain(doc));
+  return viewOne(plain(doc), user);
 }

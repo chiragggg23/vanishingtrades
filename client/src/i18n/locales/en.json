@@ -244,7 +244,9 @@
     "close": "Close this enquiry",
     "reopen": "Reopen",
     "closedToast": "Enquiry closed.",
-    "reopenedToast": "Enquiry reopened."
+    "reopenedToast": "Enquiry reopened.",
+    "new": "New",
+    "typing": "{{name}} is typing…"
   },
   "archive": {
     "title": "The story archive",
@@ -516,7 +518,8 @@
     "reviewerLede": "Stories waiting for a person to read them before they go public.",
     "adminTitle": "Admin",
     "adminLede": "People, reports, the audit log and the impact numbers.",
-    "reviewQueue": "Open the review desk"
+    "reviewQueue": "Open the review desk",
+    "newCount": "{{label}} ({{count}} new)"
   },
   "myStories": {
     "title": "My stories",

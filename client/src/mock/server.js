@@ -25,6 +25,8 @@ import {
   VERIFY_MSG,
   verifyAuditAction,
   verifyDecision,
+  enquirySide,
+  isUnread,
 } from '../../../shared/rules.js';
 import { mockProcess } from '../../../shared/mockAi.js';
 import { similarPieces } from '../../../shared/similar.js';
@@ -86,13 +88,17 @@ const artisanOwnerOut = (db, a) => V.artisanOwnerView(a, counts(db, a));
 const craftOut = (db, c) => V.craftView(c, byId(db.artisans, c.artisanId));
 const storyOut = (db, s) => V.storyView(s, byId(db.artisans, s.artisanId));
 const archiveOut = (db, s) => V.archiveItem(s, byId(db.artisans, s.artisanId));
-const enquiryOut = (db, e) =>
-  V.enquiryView(e, {
+const enquiryOut = (db, e, user = null) => {
+  const artisan = byId(db.artisans, e.artisanId);
+  const side = user ? enquirySide(e, user.id, artisan?.userId) : null;
+  return V.enquiryView(e, {
     buyer: byId(db.users, e.buyerId),
-    artisan: byId(db.artisans, e.artisanId),
+    artisan,
     craft: e.craftId ? byId(db.crafts, e.craftId) : null,
     usersById: usersById(db),
+    unread: isUnread(e, side, user?.id),
   });
+};
 const apprOut = (db, p) =>
   V.apprenticeshipView(
     p,
@@ -564,11 +570,12 @@ on('POST', '/enquiries', (db, ctx) => {
     message: v.message,
     status: 'open',
     replies: [],
+    readAt: { buyer: now(), artisan: null },
     createdAt: now(),
     updatedAt: now(),
   };
   db.enquiries.push(e);
-  return [201, enquiryOut(db, e)];
+  return [201, enquiryOut(db, e, user)];
 });
 on('GET', '/enquiries', (db, ctx) => {
   const user = needUser(db, ctx, 'buyer', 'artisan', 'admin');
@@ -580,13 +587,21 @@ on('GET', '/enquiries', (db, ctx) => {
     list,
     desc((e) => e.updatedAt),
   );
-  return [200, pageOf(list, ctx.query, (e) => enquiryOut(db, e))];
+  return [200, pageOf(list, ctx.query, (e) => enquiryOut(db, e, user))];
 });
 on('GET', '/enquiries/:id', (db, ctx) => {
   const user = needUser(db, ctx);
   const e = byId(db.enquiries, ctx.params.id);
   if (!e || (user.role !== 'admin' && !isParticipant(db, user, e))) fail(404, MSG.notFound);
-  return [200, enquiryOut(db, e)];
+  return [200, enquiryOut(db, e, user)];
+});
+on('POST', '/enquiries/:id/read', (db, ctx) => {
+  const user = needUser(db, ctx);
+  const e = byId(db.enquiries, ctx.params.id);
+  const side = e && enquirySide(e, user.id, byId(db.artisans, e.artisanId)?.userId);
+  if (!side) fail(404, MSG.notFound);
+  e.readAt = { ...(e.readAt || {}), [side]: now() };
+  return [200, enquiryOut(db, e, user)];
 });
 on('POST', '/enquiries/:id/replies', (db, ctx) => {
   const user = needUser(db, ctx);
@@ -595,10 +610,13 @@ on('POST', '/enquiries/:id/replies', (db, ctx) => {
   if (!e || !(isParticipant(db, user, e) || user.role === 'admin')) fail(404, MSG.notFound);
   if (!isParticipant(db, user, e)) fail(403, MSG.role);
   if (e.status === 'closed') fail(409, 'This enquiry is closed. Reopen it to reply.');
-  e.replies.push({ id: newId(), authorId: user.id, message: v.message, createdAt: now() });
+  const at = now();
+  e.replies.push({ id: newId(), authorId: user.id, message: v.message, createdAt: at });
   e.status = e.buyerId === user.id ? 'open' : 'answered';
-  e.updatedAt = now();
-  return [201, enquiryOut(db, e)];
+  const side = enquirySide(e, user.id, byId(db.artisans, e.artisanId)?.userId);
+  e.readAt = { ...(e.readAt || {}), [side]: at };
+  e.updatedAt = at;
+  return [201, enquiryOut(db, e, user)];
 });
 on('PATCH', '/enquiries/:id/status', (db, ctx) => {
   const user = needUser(db, ctx);
@@ -607,7 +625,7 @@ on('PATCH', '/enquiries/:id/status', (db, ctx) => {
   if (!e || !isParticipant(db, user, e)) fail(404, MSG.notFound);
   e.status = v.status;
   e.updatedAt = now();
-  return [200, enquiryOut(db, e)];
+  return [200, enquiryOut(db, e, user)];
 });
 
 // Stories -----------------------------------------------------------------------------------------

@@ -67,3 +67,21 @@ export const verifyAuditAction = (from, action) =>
     : from === 'verified'
       ? 'artisan.unverify'
       : 'artisan.verify_reject';
+
+/** Which side of an enquiry a user is on: 'buyer', 'artisan', or null (admin / outsider). */
+export const enquirySide = (e, userId, artisanUserId) =>
+  String(e.buyerId) === String(userId)
+    ? 'buyer'
+    : artisanUserId && String(artisanUserId) === String(userId)
+      ? 'artisan'
+      : null;
+
+/** True when the other side wrote last and this side has not read it since. */
+export function isUnread(e, side, userId) {
+  if (!side) return false;
+  const last = (e.replies || []).at(-1);
+  if (String(last ? last.authorId : e.buyerId) === String(userId)) return false;
+  const lastAt = new Date(last ? last.createdAt : e.createdAt).getTime();
+  const readAt = e.readAt?.[side];
+  return !readAt || new Date(readAt).getTime() < lastAt;
+}

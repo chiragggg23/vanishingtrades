@@ -1,10 +1,12 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { Route, Routes } from 'react-router-dom';
 import PieceDetail from '../pages/PieceDetail.jsx';
 import userEvent from '@testing-library/user-event';
 import { SearchBox } from '../components/Filters.jsx';
-import { search } from '../api/index.js';
+import { auth, enquiries, search } from '../api/index.js';
+import InboxTab from '../pages/dashboard/artisan/InboxTab.jsx';
+import { signInAs } from './utils.jsx';
 import { oid } from '../../../shared/seed.js';
 import { renderApp } from './utils.jsx';
 
@@ -58,5 +60,24 @@ describe('search suggestions', () => {
     await user.keyboard('{Enter}');
     expect(onSearch).toHaveBeenCalledWith('Channapatna toys');
     expect(box).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('enquiry unread state', () => {
+  it('marks a new enquiry for the artisan and clears it when the thread is opened', async () => {
+    const user = userEvent.setup();
+    await signInAs('buyer');
+    await enquiries.create({
+      artisanId: oid('a2', 1),
+      subject: 'Tops for a fair',
+      message: 'Can you make forty tops?',
+    });
+    await auth.logout();
+    await signInAs('artisan');
+    await renderApp({ ui: <InboxTab /> });
+    const row = (await screen.findByText('Tops for a fair')).closest('li');
+    expect(within(row).getByText('New')).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: /Open letter/ }));
+    await waitFor(() => expect(within(row).queryByText('New')).toBeNull());
   });
 });

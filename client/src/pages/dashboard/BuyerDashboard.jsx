@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../hooks/usePageTitle.js';
+import { useUnreadEnquiries } from '../../hooks/useUnreadEnquiries.js';
 import DashShell from '../../components/dash/DashShell.jsx';
 import StampButton from '../../components/ui/StampButton.jsx';
 import InboxTab from './artisan/InboxTab.jsx';
@@ -7,6 +8,7 @@ import InboxTab from './artisan/InboxTab.jsx';
 export default function BuyerDashboard() {
   const { t } = useTranslation();
   usePageTitle(t('dash.buyerTitle'));
+  const unread = useUnreadEnquiries();
   return (
     <DashShell
       title={t('dash.buyerTitle')}
@@ -17,7 +19,13 @@ export default function BuyerDashboard() {
         </StampButton>
       }
     >
-      <InboxTab title={t('inbox.buyerTitle')} />
+      <InboxTab
+        title={
+          unread
+            ? t('dash.newCount', { label: t('inbox.buyerTitle'), count: unread })
+            : t('inbox.buyerTitle')
+        }
+      />
     </DashShell>
   );
 }

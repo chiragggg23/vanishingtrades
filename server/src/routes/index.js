@@ -67,6 +67,7 @@ r.post('/enquiries', auth('buyer'), v(schemas.enquiry), enquiriesC.create);
 r.get('/enquiries', auth('buyer', 'artisan', 'admin'), enquiriesC.list);
 r.get('/enquiries/:id', auth(), enquiriesC.getOne);
 r.post('/enquiries/:id/replies', auth(), v(schemas.reply), enquiriesC.reply);
+r.post('/enquiries/:id/read', auth(), enquiriesC.read);
 r.patch('/enquiries/:id/status', auth(), v(schemas.enquiryStatus), enquiriesC.setStatus);
 
 // Stories

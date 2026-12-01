@@ -849,6 +849,78 @@ const scenarios = {
     expect(bagalkot.body.data[0].distanceKm).toBe(0);
   },
 
+  async 'enquiry unread state for each side'(api) {
+    const buyer = await api.login('buyer');
+    const artisan = await api.login('artisan');
+    const unreadIn = async (label, token, id) => {
+      const res = await api.call(
+        label,
+        'GET',
+        '/enquiries',
+        { token, query: { limit: '50' } },
+        (b) => b.data.items.filter((e) => e.unread).length,
+      );
+      return res.body.data.items.find((e) => e.id === id)?.unread;
+    };
+    const made = await api.call(
+      'buyer writes',
+      'POST',
+      '/enquiries',
+      {
+        token: buyer,
+        body: { artisanId: A(1), subject: 'Toys for a fair', message: 'Can you make forty tops?' },
+      },
+      (b) => b.data.unread,
+    );
+    const id = made.body.data.id;
+    expect(made.body.data.unread).toBe(false);
+    expect(await unreadIn('buyer list after writing', buyer, id)).toBe(false);
+    expect(await unreadIn('artisan list after the new enquiry', artisan, id)).toBe(true);
+    const read = await api.call(
+      'artisan opens it',
+      'POST',
+      `/enquiries/${id}/read`,
+      { token: artisan, body: {} },
+      (b) => b.data.unread,
+    );
+    expect(read.status).toBe(200);
+    expect(read.body.data.unread).toBe(false);
+    expect(await unreadIn('artisan list after reading', artisan, id)).toBe(false);
+    await api.call(
+      'artisan replies',
+      'POST',
+      `/enquiries/${id}/replies`,
+      { token: artisan, body: { message: 'Yes, in three weeks.' } },
+      (b) => b.data.unread,
+    );
+    expect(await unreadIn('buyer list after the reply', buyer, id)).toBe(true);
+    expect(await unreadIn('artisan list after replying', artisan, id)).toBe(false);
+    const own = await api.call(
+      'buyer replies without reading first',
+      'POST',
+      `/enquiries/${id}/replies`,
+      { token: buyer, body: { message: 'Thank you.' } },
+      (b) => b.data.unread,
+    );
+    expect(own.body.data.unread).toBe(false);
+    const outsider = await api.call(
+      'a learner cannot mark it read',
+      'POST',
+      `/enquiries/${id}/read`,
+      { token: await api.login('learner'), body: {} },
+      msg,
+    );
+    expect(outsider.status).toBe(404);
+    const admin = await api.call(
+      'admin sees it without unread state',
+      'GET',
+      `/enquiries/${id}`,
+      { token: await api.login('admin') },
+      (b) => b.data.unread,
+    );
+    expect(admin.body.data.unread).toBe(false);
+  },
+
   async 'story pipeline from draft to the public archive'(api) {
     const me = await api.login('artisan');
     const rev = await api.login('story-reviewer');

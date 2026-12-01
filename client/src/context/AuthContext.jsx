@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { auth as authApi, ApiError, tokenStore } from '../api/index.js';
+import { closeSocket } from '../lib/realtime.js';
 
 const AuthContext = createContext(null);
 
@@ -64,6 +65,7 @@ export function AuthProvider({ children }) {
     } catch {
       /* already signed out on the server */
     }
+    closeSocket();
     setUser(null);
   }, []);
   const refresh = useCallback(async () => setUser(await authApi.me()), []);

@@ -39,6 +39,21 @@ export async function requireAuth(req, _res, next) {
   }
 }
 
+/** The active user a token belongs to (signature, expiry, token version), or null. */
+export async function userFromToken(token) {
+  if (!token) return null;
+  let payload;
+  try {
+    payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+  } catch {
+    return null;
+  }
+  if (!isObjectId(payload.sub)) return null;
+  const user = await User.findById(payload.sub).lean();
+  if (!user || (payload.tv ?? 0) !== (user.tokenVersion ?? 0) || user.active === false) return null;
+  return user;
+}
+
 /**
  * Public routes that show more to a signed-in owner or reviewer: sets req.user when a valid
  * token is sent, and otherwise carries on as an anonymous visitor (never fails the request).

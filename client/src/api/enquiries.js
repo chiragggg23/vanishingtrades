@@ -5,3 +5,4 @@ export const list = (params) => get('/enquiries', params);
 export const getOne = (id) => get(`/enquiries/${id}`);
 export const reply = (id, message) => post(`/enquiries/${id}/replies`, { message });
 export const setStatus = (id, status) => patch(`/enquiries/${id}/status`, { status });
+export const markRead = (id) => post(`/enquiries/${id}/read`, {});

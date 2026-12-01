@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { enquiries } from '../../api/index.js';
 import { useForm } from '../../hooks/useForm.js';
@@ -9,6 +9,7 @@ import { formatDate } from '../../lib/format.js';
 import { StatusBadge } from '../ui/Badges.jsx';
 import { FormErrors, FormField } from '../ui/Form.jsx';
 import StampButton from '../ui/StampButton.jsx';
+import { sendTyping, useEnquiryRoom } from '../../lib/realtime.js';
 import s from './EnquiryThread.module.css';
 
 /** One enquiry as a letter thread with reply and close/reopen. `me` is the signed-in user. */
@@ -18,6 +19,33 @@ export default function EnquiryThread({ enquiry, me, onChange }) {
   const [open, setOpen] = useState(false);
   const form = useForm({ message: '' }, { schema: schemas.reply });
   const counterpart = me.role === 'buyer' ? enquiry.artisan?.name : enquiry.buyer?.name;
+  const [typing, setTyping] = useState(null);
+  const typingTimer = useRef(null);
+  const participant = me.role !== 'admin';
+
+  // Opening an unread thread marks it read for this side.
+  useEffect(() => {
+    if (!open || !enquiry.unread || !participant) return;
+    enquiries
+      .markRead(enquiry.id)
+      .then(onChange)
+      .catch(() => {});
+  }, [open, enquiry.unread, enquiry.id, participant, onChange]);
+
+  // While open: replies and "typing…" from the other side arrive live (WebSocket).
+  useEnquiryRoom(enquiry.id, open, {
+    onReply: (updated) => {
+      setTyping(null);
+      onChange(updated);
+      if (participant) enquiries.markRead(enquiry.id).catch(() => {});
+    },
+    onTyping: (name) => {
+      setTyping(name);
+      clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(() => setTyping(null), 3000);
+    },
+  });
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
 
   const reply = async (e) => {
     e.preventDefault();
@@ -51,6 +79,7 @@ export default function EnquiryThread({ enquiry, me, onChange }) {
             {formatDate(enquiry.updatedAt, i18n.language)}
           </p>
         </div>
+        {enquiry.unread && <span className={s.newBadge}>{t('enquiry.new')}</span>}
         <StatusBadge status={enquiry.status} />
         <button
           type="button"
@@ -83,6 +112,9 @@ export default function EnquiryThread({ enquiry, me, onChange }) {
               </li>
             ))}
           </ol>
+          <p className={s.typing} aria-live="polite">
+            {typing ? t('enquiry.typing', { name: typing }) : ''}
+          </p>
           {enquiry.status !== 'closed' && me.role !== 'admin' && (
             <form onSubmit={reply} noValidate className={s.reply}>
               <FormErrors message={form.message} />
@@ -93,7 +125,11 @@ export default function EnquiryThread({ enquiry, me, onChange }) {
                 max={1000}
                 required
               >
-                <textarea rows={3} {...form.bind('message')} />
+                <textarea
+                  rows={3}
+                  {...form.bind('message')}
+                  onInput={() => sendTyping(enquiry.id)}
+                />
               </FormField>
               <StampButton type="submit" size="sm" busy={form.submitting}>
                 {t('enquiry.sendReply')}

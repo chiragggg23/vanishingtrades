@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { artisans } from '../../api/index.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { usePageTitle } from '../../hooks/usePageTitle.js';
+import { useUnreadEnquiries } from '../../hooks/useUnreadEnquiries.js';
 import DashShell from '../../components/dash/DashShell.jsx';
 import SdgStamp from '../../components/ui/SdgStamp.jsx';
 import ProfileTab from './artisan/ProfileTab.jsx';
@@ -18,6 +19,7 @@ export default function ArtisanDashboard() {
   const { t } = useTranslation();
   usePageTitle(t('dash.artisanTitle'));
   const me = useAsync(() => artisans.mine(), []);
+  const unread = useUnreadEnquiries();
   if (!TABS.includes(tab)) return <Navigate to="/dashboard/artisan" replace />;
   const craftType = me.data?.craftType;
   return (
@@ -28,7 +30,10 @@ export default function ArtisanDashboard() {
       tabs={TABS.map((k) => ({
         to: k === 'stories' ? '/dashboard/artisan' : `/dashboard/artisan/${k}`,
         end: true,
-        label: t(`dash.tab.${k}`),
+        label:
+          k === 'enquiries' && unread
+            ? t('dash.newCount', { label: t('dash.tab.enquiries'), count: unread })
+            : t(`dash.tab.${k}`),
       }))}
     >
       {tab === 'stories' && <StoriesTab />}

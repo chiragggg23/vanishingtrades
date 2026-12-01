@@ -153,7 +153,7 @@ export const archiveItem = (s, artisan) => {
   return v;
 };
 
-export const enquiryView = (e, { buyer, artisan, craft, usersById }) => ({
+export const enquiryView = (e, { buyer, artisan, craft, usersById, unread = false }) => ({
   id: e.id,
   buyer: publicUser(buyer),
   artisan: artisanRef(artisan),
@@ -161,6 +161,7 @@ export const enquiryView = (e, { buyer, artisan, craft, usersById }) => ({
   subject: e.subject,
   message: e.message,
   status: e.status,
+  unread: Boolean(unread),
   replies: (e.replies || []).map((r) => {
     const author = usersById[r.authorId];
     return {

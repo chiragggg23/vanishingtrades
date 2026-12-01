@@ -67,6 +67,7 @@ export const enquiriesC = {
   setStatus: h(async (req, res) =>
     ok(res, await enquiriesS.setStatus(req.user, req.params.id, req.body)),
   ),
+  read: h(async (req, res) => ok(res, await enquiriesS.markRead(req.user, req.params.id))),
 };
 
 export const storiesC = {

@@ -73,3 +73,18 @@
 .statusRow {
   margin-top: var(--s3);
 }
+
+.newBadge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  background: var(--madder, #b8402a);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border-radius: 999px;
+}
+.typing {
+  min-height: 1.4em;
+  margin: var(--s2) 0;
+  font-style: italic;
+}

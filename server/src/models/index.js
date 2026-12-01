@@ -176,6 +176,11 @@ const enquirySchema = new Schema(
     message: String,
     status: { type: String, enum: ENQUIRY_STATUSES, default: 'open' },
     replies: { type: [reply], default: [] },
+    // When each side last read the thread (for unread counts).
+    readAt: {
+      buyer: { type: Date, default: null },
+      artisan: { type: Date, default: null },
+    },
   },
   opts,
 );
