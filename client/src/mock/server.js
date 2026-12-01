@@ -28,6 +28,7 @@ import {
 } from '../../../shared/rules.js';
 import { mockProcess } from '../../../shared/mockAi.js';
 import { similarPieces } from '../../../shared/similar.js';
+import { NEAR_ERROR, geoPoint, mapRows, parseLatLng } from '../../../shared/geo.js';
 import {
   SUGGEST_SCOPES,
   SUGGEST_SCOPE_ERROR,
@@ -321,7 +322,9 @@ on('PUT', '/artisans/me', (db, ctx) => {
   const v = check(schemas.artisan, ctx.body, true);
   ensureArtisanProfile(db, user);
   const a = myArtisan(db, user);
+  const moved = 'village' in v || 'district' in v;
   Object.assign(a, v, { updatedAt: now() });
+  if (moved) a.location = geoPoint(a.village, a.district);
   return [200, artisanOwnerOut(db, a)];
 });
 on('POST', '/artisans/me/verification', (db, ctx) => {
@@ -344,6 +347,13 @@ on('POST', '/artisans/me/verification', (db, ctx) => {
     updatedAt: now(),
   });
   return [200, artisanOwnerOut(db, a)];
+});
+on('GET', '/artisans/map', (db) => [200, mapRows(db.artisans, (a) => artisanOut(db, a))]);
+on('GET', '/artisans/near', (db, { query }) => {
+  const from = parseLatLng(query.lat, query.lng);
+  if (!from) fail(422, MSG.invalid, { errors: NEAR_ERROR });
+  const max = Math.min(Math.max(Number(query.limit) || 12, 1), 50);
+  return [200, mapRows(db.artisans, (a) => artisanOut(db, a), from, max)];
 });
 on('GET', '/artisans/:id', (db, { params }) => {
   const a = byId(db.artisans, params.id) || fail(404, MSG.notFound);

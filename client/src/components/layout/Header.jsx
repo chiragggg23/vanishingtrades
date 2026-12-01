@@ -8,6 +8,7 @@ import s from './Header.module.css';
 const PUBLIC_LINKS = [
   ['/gallery', 'nav.gallery'],
   ['/archive', 'nav.archive'],
+  ['/map', 'nav.map'],
   ['/apprenticeships', 'nav.apprenticeships'],
   ['/impact', 'nav.impact'],
 ];

@@ -13,7 +13,8 @@
     "admin": "Admin",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "join": "Join"
+    "join": "Join",
+    "map": "Map"
   },
   "role": {
     "artisan": "artisan",
@@ -907,5 +908,22 @@
       "story": "story",
       "tag": "tag"
     }
+  },
+  "map": {
+    "title": "Artisan map",
+    "lede": "Where the makers work, across Karnataka. Find the workshops closest to you.",
+    "note": "Positions are approximate: each artisan is placed at their village, or at the centre of their district.",
+    "nearMe": "Near me",
+    "from": "Measure from",
+    "pickDistrict": "Choose a district",
+    "locating": "Finding where you are…",
+    "denied": "We could not get your location. Pick a district instead.",
+    "measuring": "Distances from {{place}}.",
+    "you": "You are here",
+    "mapLabel": "Map of artisans in Karnataka",
+    "list": "Artisans on the map",
+    "count_one": "{{count}} artisan on the map",
+    "count_other": "{{count}} artisans on the map",
+    "km": "{{km}} km away"
   }
 }

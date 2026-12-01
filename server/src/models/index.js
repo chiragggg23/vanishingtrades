@@ -78,10 +78,19 @@ const artisanSchema = new Schema(
     verifySubmittedAt: { type: Date, default: null },
     verifyDecidedAt: { type: Date, default: null },
     verifyDecidedBy: { type: ObjectId, ref: 'User', default: null },
+    // Approximate place for the map (GeoJSON point from the village or district), or null.
+    location: {
+      type: new Schema(
+        { type: { type: String, enum: ['Point'] }, coordinates: [Number] },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   opts,
 );
 artisanSchema.index({ userId: 1 }, { unique: true });
+artisanSchema.index({ location: '2dsphere' });
 artisanSchema.index({ verifyStatus: 1, verifySubmittedAt: 1 });
 artisanSchema.index({ craftType: 1 });
 artisanSchema.index({ district: 1 });

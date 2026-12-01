@@ -1,4 +1,5 @@
 import { similarPieces, tokenize } from '../../../shared/similar.js';
+import { haversineKm, locate } from '../../../shared/geo.js';
 import { Trie, buildIndex, levenshtein, suggest } from '../../../shared/suggest.js';
 
 const piece = (id, title, description, materials, craftType = 'channapatna') => ({
@@ -91,5 +92,25 @@ describe('search suggestions (trie + edit distance)', () => {
       Array.from({ length: 20 }, (_, i) => ({ text: `Lac toy ${i}`, kind: 'piece' })),
     );
     expect(suggest(many, 'lac')).toHaveLength(6);
+  });
+});
+
+describe('artisan map (Haversine + place table)', () => {
+  it('measures great-circle distance in km', () => {
+    const bengaluru = { lat: 12.9716, lng: 77.5946 };
+    const mysuru = { lat: 12.2958, lng: 76.6394 };
+    const d = haversineKm(bengaluru, mysuru);
+    expect(d).toBeGreaterThan(120);
+    expect(d).toBeLessThan(135);
+    expect(haversineKm(mysuru, mysuru)).toBe(0);
+  });
+
+  it('places an artisan by village, else by district, else nowhere', () => {
+    const village = locate('Ilkal', 'Bagalkot');
+    const district = locate('Some new village', 'Bagalkot');
+    expect(village).not.toEqual(district);
+    expect(district).toEqual({ lat: expect.any(Number), lng: expect.any(Number) });
+    expect(locate('Nowhere', 'Atlantis')).toBe(null);
+    expect(locate('—', '—')).toBe(null);
   });
 });

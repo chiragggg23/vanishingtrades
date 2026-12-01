@@ -37,6 +37,8 @@ r.patch('/auth/me', auth(), v(schemas.updateMe, partial), authC.updateMe);
 // Artisans
 r.get('/artisans', artisansC.list);
 r.get('/artisans/featured', artisansC.featured);
+r.get('/artisans/map', artisansC.map);
+r.get('/artisans/near', artisansC.near);
 r.get('/artisans/me', auth('artisan'), artisansC.mine);
 r.put('/artisans/me', auth('artisan'), v(schemas.artisan, partial), artisansC.updateMine);
 r.post(

@@ -9,6 +9,7 @@ import { AREA_ROLE, REVIEWER_ROLES } from '../../shared/constants.js';
 const Gallery = lazy(() => import('./pages/Gallery.jsx'));
 const ArtisanProfile = lazy(() => import('./pages/ArtisanProfile.jsx'));
 const PieceDetail = lazy(() => import('./pages/PieceDetail.jsx'));
+const ArtisanMap = lazy(() => import('./pages/ArtisanMap.jsx'));
 const Archive = lazy(() => import('./pages/Archive.jsx'));
 const StoryDetail = lazy(() => import('./pages/StoryDetail.jsx'));
 const Apprenticeships = lazy(() => import('./pages/Apprenticeships.jsx'));
@@ -35,6 +36,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="gallery/:id" element={<PieceDetail />} />
+        <Route path="map" element={<ArtisanMap />} />
         <Route path="artisans/:id" element={<ArtisanProfile />} />
         <Route path="archive" element={<Archive />} />
         <Route path="archive/:id" element={<StoryDetail />} />

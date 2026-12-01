@@ -9,7 +9,7 @@ import sharp from 'sharp';
 import { config } from '../src/config/env.js';
 import { User } from '../src/models/index.js';
 import { seedWorld } from '../src/seed/seedWorld.js';
-import { migrateReviewRoles } from '../src/seed/migrations.js';
+import { migrateArtisanLocations, migrateReviewRoles } from '../src/seed/migrations.js';
 import mongoose from 'mongoose';
 import { processStory } from '../src/services/ai/index.js';
 import { oid } from '../../shared/seed.js';
@@ -313,6 +313,21 @@ describe('seeding and demo mode', () => {
       (await db('crafts').findOne({ _id: new mongoose.Types.ObjectId(oldPiece) })).reviewStatus,
     ).toBe('approved');
     expect(await migrateReviewRoles()).toEqual({ reviewers: 0, pieces: 0, admins: 1 });
+  });
+  it('places existing artisans on the map from their village or district', async () => {
+    await seedWorld({ writeAudio: false });
+    const artisans = User.db.collection('artisans');
+    await artisans.updateMany({}, { $unset: { location: '' } });
+    await artisans.updateOne(
+      { _id: new mongoose.Types.ObjectId(oid('a2', 1)) },
+      {
+        $set: { village: '—', district: '—' },
+      },
+    );
+    expect(await migrateArtisanLocations()).toEqual({ placed: 11, unknown: 1 });
+    const ilkal = await artisans.findOne({ village: 'Ilkal' });
+    expect(ilkal.location).toEqual({ type: 'Point', coordinates: [76.1135, 15.9592] });
+    expect(await migrateArtisanLocations()).toEqual({ placed: 0, unknown: 1 });
   });
   it('can seed without usable demo logins', async () => {
     await seedWorld({ writeAudio: false, demoAccounts: false });

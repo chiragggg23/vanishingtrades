@@ -3,6 +3,7 @@ import { Application, Apprenticeship, Artisan, Craft, Story } from '../models/in
 import { AREA_ROLE, CRAFT_TYPES } from '../../../shared/constants.js';
 import { VERIFY_MSG } from '../../../shared/rules.js';
 import { similarPieces } from '../../../shared/similar.js';
+import { NEAR_ERROR, geoPoint, mapRows, parseLatLng } from '../../../shared/geo.js';
 import {
   SUGGEST_SCOPES,
   SUGGEST_SCOPE_ERROR,
@@ -66,7 +67,10 @@ export async function myProfile(user) {
 
 export async function updateMyProfile(user, patch) {
   const a = await ensureArtisanProfile(user);
-  const doc = plain(await Artisan.findByIdAndUpdate(a.id, { $set: patch }, { new: true }).lean());
+  const set = { ...patch };
+  if ('village' in patch || 'district' in patch)
+    set.location = geoPoint(patch.village ?? a.village, patch.district ?? a.district);
+  const doc = plain(await Artisan.findByIdAndUpdate(a.id, { $set: set }, { new: true }).lean());
   return artisanOwnerOut(doc);
 }
 
@@ -95,6 +99,35 @@ export async function requestVerification(user, { idType, idNumber, note }) {
     ).lean(),
   );
   return artisanOwnerOut(doc);
+}
+
+/** Every artisan with a known place, for the map (name order). */
+export async function artisanMap() {
+  const list = plain(await Artisan.find({ location: { $ne: null } }).lean());
+  const counts = await artisanCounts(list.map((a) => a.id));
+  return mapRows(list, (a) => V.artisanView(a, counts(a.id)));
+}
+
+/** Nearest artisans: the 2dsphere index finds them ($geoNear); Haversine gives the km. */
+export async function artisansNear({ lat, lng, limit }) {
+  const from = parseLatLng(lat, lng);
+  if (!from) fail(422, MSG.invalid, { errors: NEAR_ERROR });
+  const max = Math.min(Math.max(Number(limit) || 12, 1), 50);
+  await Artisan.init();
+  const near = plain(
+    await Artisan.aggregate([
+      {
+        $geoNear: {
+          near: { type: 'Point', coordinates: [from.lng, from.lat] },
+          distanceField: 'metres',
+          spherical: true,
+        },
+      },
+      { $limit: max + 10 },
+    ]),
+  );
+  const counts = await artisanCounts(near.map((a) => a.id));
+  return mapRows(near, (a) => V.artisanView(a, counts(a.id)), from, max);
 }
 
 export async function getArtisan(id) {

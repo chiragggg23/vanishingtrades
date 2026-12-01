@@ -798,6 +798,57 @@ const scenarios = {
     expect(zeb.body.data.map((s) => s.text)).not.toContain('Zebra stool');
   },
 
+  async 'artisan map and near me'(api) {
+    const map = await api.call('artisans on the map', 'GET', '/artisans/map', {}, (b) =>
+      b.data.map((a) => [a.name, a.location]),
+    );
+    expect(map.status).toBe(200);
+    expect(map.body.data.length).toBe(12);
+    for (const a of map.body.data) {
+      expect(a.location.lat).toBeGreaterThan(11);
+      expect(a.location.lng).toBeGreaterThan(74);
+    }
+    const mysuru = { lat: '12.2958', lng: '76.6394' };
+    const near = await api.call(
+      'nearest to Mysuru',
+      'GET',
+      '/artisans/near',
+      { query: { ...mysuru, limit: '5' } },
+      (b) => b.data.map((a) => [a.name, a.distanceKm]),
+    );
+    expect(near.status).toBe(200);
+    expect(near.body.data).toHaveLength(5);
+    expect(near.body.data[0].district).toBe('Mysuru');
+    const km = near.body.data.map((a) => a.distanceKm);
+    expect([...km].sort((a, b) => a - b)).toEqual(km);
+    const missing = await api.call('near without a place', 'GET', '/artisans/near', {}, errKeys);
+    expect(missing.status).toBe(422);
+    const wrong = await api.call(
+      'near with a latitude off the globe',
+      'GET',
+      '/artisans/near',
+      { query: { lat: '200', lng: '76' } },
+      errKeys,
+    );
+    expect(wrong.status).toBe(422);
+    const me = await api.login('artisan');
+    await api.call(
+      'artisan moves to Ilkal',
+      'PUT',
+      '/artisans/me',
+      { token: me, body: { village: 'Ilkal', district: 'Bagalkot' } },
+      (b) => [b.data.village, b.data.district],
+    );
+    const bagalkot = await api.call(
+      'nearest to Ilkal',
+      'GET',
+      '/artisans/near',
+      { query: { lat: '15.9592', lng: '76.1135', limit: '1' } },
+      (b) => b.data.map((a) => [a.name, a.distanceKm]),
+    );
+    expect(bagalkot.body.data[0].distanceKm).toBe(0);
+  },
+
   async 'story pipeline from draft to the public archive'(api) {
     const me = await api.login('artisan');
     const rev = await api.login('story-reviewer');

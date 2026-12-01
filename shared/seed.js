@@ -1,6 +1,7 @@
 // The demo world. Loaded by the browser mock (client/src/mock) and by `npm run seed` on the server.
 // Everyone here is fictional. Crafts and places are real. Numbers are samples.
 import { DEMO_PASSWORD, ROADMAP_STEPS, demoEmail } from './constants.js';
+import { geoPoint } from './geo.js';
 import { timeSegments } from './mockAi.js';
 
 /** Deterministic 24-hex ids so mock ids and Mongo ObjectIds are the same strings. */
@@ -770,6 +771,7 @@ export function buildSeed(now = new Date()) {
     craftType: a[1],
     village: a[2],
     district: a[3],
+    location: geoPoint(a[2], a[3]),
     yearsOfPractice: a[4],
     featured: a[5],
     bio: { en: a[6], kn: a[7] },
