@@ -35,11 +35,19 @@ export const craftsC = {
   list: h(async (req, res) => ok(res, await catalog.listCrafts(req.query))),
   mine: h(async (req, res) => ok(res, await catalog.myCrafts(req.user))),
   create: h(async (req, res) => ok(res, await catalog.createCraft(req.user, req.body), 201)),
-  getOne: h(async (req, res) => ok(res, await catalog.getCraft(req.params.id))),
+  getOne: h(async (req, res) => ok(res, await catalog.getCraft(req.params.id, req.user))),
   update: h(async (req, res) =>
     ok(res, await catalog.updateCraft(req.user, req.params.id, req.body)),
   ),
   remove: h(async (req, res) => ok(res, await catalog.deleteCraft(req.user, req.params.id))),
+};
+
+export const galleryReviewC = {
+  queue: h(async (req, res) => ok(res, await catalog.galleryQueue(req.query))),
+  approve: h(async (req, res) => ok(res, await catalog.approveCraft(req.user, req.params.craftId))),
+  reject: h(async (req, res) =>
+    ok(res, await catalog.rejectCraft(req.user, req.params.craftId, req.body)),
+  ),
 };
 
 export const enquiriesC = {

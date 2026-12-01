@@ -9,6 +9,8 @@ import sharp from 'sharp';
 import { config } from '../src/config/env.js';
 import { User } from '../src/models/index.js';
 import { seedWorld } from '../src/seed/seedWorld.js';
+import { migrateReviewRoles } from '../src/seed/migrations.js';
+import mongoose from 'mongoose';
 import { processStory } from '../src/services/ai/index.js';
 import { oid } from '../../shared/seed.js';
 import { DEMO, serverDriver, startDb, stopDb } from './helpers.js';
@@ -271,7 +273,7 @@ describe('seeding and demo mode', () => {
   it('loads the documented demo world, with WAV files for sample stories', async () => {
     const counts = await seedWorld({ writeAudio: true });
     expect(counts).toMatchObject({
-      users: 19,
+      users: 22,
       artisans: 12,
       crafts: 24,
       stories: 13,
@@ -283,6 +285,34 @@ describe('seeding and demo mode', () => {
     expect(existsSync(wav)).toBe(true);
     const played = await request(app).get(`/uploads/audio/seed-${oid('a4', 1)}.wav`);
     expect(played.status).toBe(200);
+  });
+  it('moves old reviewers to story review and keeps old pieces in the gallery', async () => {
+    await seedWorld({ writeAudio: false });
+    const db = User.db.collection.bind(User.db);
+    const oldReviewer = oid('a1', 90);
+    const oldPiece = oid('a3', 90);
+    await db('users').insertOne({
+      _id: new mongoose.Types.ObjectId(oldReviewer),
+      name: 'Old Reviewer',
+      email: 'old.reviewer@example.com',
+      passwordHash: 'x',
+      role: 'reviewer',
+    });
+    await db('crafts').insertOne({
+      _id: new mongoose.Types.ObjectId(oldPiece),
+      artisanId: new mongoose.Types.ObjectId(oid('a2', 1)),
+      title: { en: 'Old piece' },
+      craftType: 'pottery',
+    });
+    const counts = await migrateReviewRoles();
+    expect(counts).toEqual({ reviewers: 1, pieces: 1, admins: 1 });
+    expect((await db('users').findOne({ email: 'old.reviewer@example.com' })).role).toBe(
+      'story-reviewer',
+    );
+    expect(
+      (await db('crafts').findOne({ _id: new mongoose.Types.ObjectId(oldPiece) })).reviewStatus,
+    ).toBe('approved');
+    expect(await migrateReviewRoles()).toEqual({ reviewers: 0, pieces: 0, admins: 1 });
   });
   it('can seed without usable demo logins', async () => {
     await seedWorld({ writeAudio: false, demoAccounts: false });

@@ -2,7 +2,7 @@
 // role (403) -> validation (422) -> controller -> service (404, ownership 403, 409).
 import { Router } from 'express';
 import { schemas } from '../../../shared/validation.js';
-import { auth } from '../middleware/auth.js';
+import { auth, optionalAuth } from '../middleware/auth.js';
 import { validateBody as v } from '../middleware/validate.js';
 import { limits } from '../middleware/limits.js';
 import { audioUpload, imageUpload, validateAudio, validateImage } from '../middleware/upload.js';
@@ -16,6 +16,7 @@ import {
   craftsC,
   demoC,
   enquiriesC,
+  galleryReviewC,
   impactC,
   reviewC,
   storiesC,
@@ -50,7 +51,7 @@ r.get('/craft-types', craftsC.types);
 r.get('/crafts', craftsC.list);
 r.get('/crafts/mine', auth('artisan'), craftsC.mine);
 r.post('/crafts', auth('artisan'), v(schemas.craft), craftsC.create);
-r.get('/crafts/:id', craftsC.getOne);
+r.get('/crafts/:id', optionalAuth, craftsC.getOne);
 r.put('/crafts/:id', auth('artisan'), v(schemas.craft, partial), craftsC.update);
 r.delete('/crafts/:id', auth('artisan', 'admin'), craftsC.remove);
 
@@ -81,10 +82,34 @@ r.delete('/stories/:id', auth('artisan', 'admin'), storiesC.remove);
 r.post('/ai/stories/:id/process', auth('artisan'), limits.ai, storiesC.process);
 
 // Review
-r.get('/review/queue', auth('reviewer', 'admin'), reviewC.queue);
-r.get('/review/:storyId', auth('reviewer', 'admin'), reviewC.getOne);
-r.post('/review/:storyId/approve', auth('reviewer', 'admin'), v(schemas.approve), reviewC.approve);
-r.post('/review/:storyId/reject', auth('reviewer', 'admin'), v(schemas.reject), reviewC.reject);
+r.get('/review/queue', auth('story-reviewer', 'admin'), reviewC.queue);
+r.get('/review/:storyId', auth('story-reviewer', 'admin'), reviewC.getOne);
+r.post(
+  '/review/:storyId/approve',
+  auth('story-reviewer', 'admin'),
+  v(schemas.approve),
+  reviewC.approve,
+);
+r.post(
+  '/review/:storyId/reject',
+  auth('story-reviewer', 'admin'),
+  v(schemas.reject),
+  reviewC.reject,
+);
+
+// Gallery review (new and edited pieces)
+r.get('/gallery-review/queue', auth('gallery-reviewer', 'admin'), galleryReviewC.queue);
+r.post(
+  '/gallery-review/:craftId/approve',
+  auth('gallery-reviewer', 'admin'),
+  galleryReviewC.approve,
+);
+r.post(
+  '/gallery-review/:craftId/reject',
+  auth('gallery-reviewer', 'admin'),
+  v(schemas.craftReject),
+  galleryReviewC.reject,
+);
 
 // Archive (public)
 r.get('/archive', archiveC.list);
@@ -140,13 +165,18 @@ r.post('/flags', auth(), v(schemas.flag), adminC.report);
 r.get('/admin/users', auth('admin'), adminC.users);
 r.patch('/admin/users/:id/role', auth('admin'), v(schemas.role), adminC.setRole);
 r.patch('/admin/users/:id/active', auth('admin'), v(schemas.active), adminC.setActive);
-r.get('/admin/flags', auth('admin'), adminC.flags);
-r.post('/admin/flags/:id/resolve', auth('admin'), v(schemas.resolveFlag), adminC.resolve);
+r.get('/admin/flags', auth('report-reviewer', 'admin'), adminC.flags);
+r.post(
+  '/admin/flags/:id/resolve',
+  auth('report-reviewer', 'admin'),
+  v(schemas.resolveFlag),
+  adminC.resolve,
+);
 r.get('/admin/audit', auth('admin'), adminC.audit);
-r.get('/admin/verifications', auth('admin'), adminC.verifications);
+r.get('/admin/verifications', auth('verification-reviewer', 'admin'), adminC.verifications);
 r.post(
   '/admin/verifications/:artisanId/decide',
-  auth('admin'),
+  auth('verification-reviewer', 'admin'),
   v(schemas.verificationDecision),
   adminC.decideVerification,
 );

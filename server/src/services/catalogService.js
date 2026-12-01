@@ -1,6 +1,6 @@
 // Artisans and crafts (the gallery). SDG 8.
 import { Application, Apprenticeship, Artisan, Craft, Story } from '../models/index.js';
-import { CRAFT_TYPES } from '../../../shared/constants.js';
+import { AREA_ROLE, CRAFT_TYPES } from '../../../shared/constants.js';
 import { VERIFY_MSG } from '../../../shared/rules.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
 import {
@@ -14,6 +14,7 @@ import {
   mustFind,
   myArtisan,
   pagedAggregate,
+  PUBLIC_CRAFT,
 } from './common.js';
 
 const has = (v) => v !== undefined && v !== '';
@@ -90,7 +91,7 @@ export async function requestVerification(user, { idType, idNumber, note }) {
 export async function getArtisan(id) {
   const a = await mustFind(Artisan, id);
   const [crafts, stories, appr] = await Promise.all([
-    Craft.find({ artisanId: toId(a.id) })
+    Craft.find({ artisanId: toId(a.id), ...PUBLIC_CRAFT })
       .sort({ createdAt: -1, _id: -1 })
       .lean(),
     Story.find({ artisanId: toId(a.id), status: 'approved' })
@@ -118,7 +119,7 @@ export async function getArtisan(id) {
 export const craftTypes = () => CRAFT_TYPES;
 
 export async function listCrafts(query) {
-  const match = {};
+  const match = { ...PUBLIC_CRAFT };
   if (has(query.craftType)) match.craftType = query.craftType;
   const after = [];
   if (has(query.district)) after.push({ $match: { 'artisanDoc.district': query.district } });
@@ -171,13 +172,22 @@ export async function createCraft(user, body) {
     ...body,
     artisanId: toId(a.id),
     seed: `work-${Date.now().toString(16).slice(-6)}`,
+    reviewStatus: 'pending',
+    reviewNote: null,
   });
   return V.craftView(plain(doc.toObject()), a);
 }
 
-export async function getCraft(id) {
+const isGalleryReviewer = (user) => ['admin', AREA_ROLE.gallery].includes(user?.role);
+
+/** A piece waiting for review is shown only to its artisan and to gallery reviewers. */
+export async function getCraft(id, user = null) {
   const c = await mustFind(Craft, id);
-  return V.craftView(c, await findPlain(Artisan, c.artisanId));
+  const a = await findPlain(Artisan, c.artisanId);
+  const approved = (c.reviewStatus || 'approved') === 'approved';
+  if (!approved && !isGalleryReviewer(user) && !(user && a?.userId === user.id))
+    fail(404, MSG.notFound);
+  return V.craftView(c, a);
 }
 
 export async function updateCraft(user, id, body) {
@@ -193,9 +203,51 @@ export async function updateCraft(user, id, body) {
     fail(422, MSG.invalid, {
       errors: { priceMax: 'The highest price must be at least the lowest price.' },
     });
-  const doc = plain(await Craft.findByIdAndUpdate(id, { $set: body }, { new: true }).lean());
+  // Any change goes back to the gallery reviewer before it is public again.
+  const set = { ...body, reviewStatus: 'pending', reviewNote: null };
+  const doc = plain(await Craft.findByIdAndUpdate(id, { $set: set }, { new: true }).lean());
   return V.craftView(doc, a);
 }
+
+// ---- gallery review ------------------------------------------------------------------------------
+export async function galleryQueue(query) {
+  const page = await pagedAggregate(Craft, {
+    match: { reviewStatus: 'pending' },
+    lookupArtisan: true,
+    sort: { updatedAt: 1 },
+    query,
+  });
+  return {
+    items: page.items.map((c) => V.craftView(c, c.artisanDoc)),
+    pagination: page.pagination,
+  };
+}
+
+async function decideCraft(user, id, status, note) {
+  const c = await mustFind(Craft, id);
+  if (c.reviewStatus !== 'pending')
+    fail(409, 'Only pieces waiting for review can be approved or sent back.');
+  const doc = plain(
+    await Craft.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          reviewStatus: status,
+          reviewNote: note,
+          reviewedBy: toId(user.id),
+          reviewedAt: new Date(),
+        },
+      },
+      { new: true },
+    ).lean(),
+  );
+  await audit(user, status === 'approved' ? 'craft.approve' : 'craft.reject', 'craft', c.id, {
+    title: c.title.en,
+  });
+  return V.craftView(doc, await findPlain(Artisan, c.artisanId));
+}
+export const approveCraft = (user, id) => decideCraft(user, id, 'approved', null);
+export const rejectCraft = (user, id, { note }) => decideCraft(user, id, 'rejected', note);
 
 export async function deleteCraft(user, id) {
   const c = await mustFind(Craft, id);

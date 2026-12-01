@@ -20,14 +20,22 @@ import {
   verifyDecision,
 } from '../../../shared/rules.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
-import { V, audit, byIds, ensureArtisanProfile, findPlain, mustFind } from './common.js';
+import {
+  PUBLIC_CRAFT,
+  V,
+  audit,
+  byIds,
+  ensureArtisanProfile,
+  findPlain,
+  mustFind,
+} from './common.js';
 
 async function world() {
   const [users, artisans, crafts, stories, enquiries, apprenticeships, applications, certificates] =
     await Promise.all([
       User.find({}, { demo: 1 }).lean(),
       Artisan.find({}, { userId: 1 }).lean(),
-      Craft.find({}, { craftType: 1, createdAt: 1 }).lean(),
+      Craft.find(PUBLIC_CRAFT, { craftType: 1, createdAt: 1 }).lean(),
       Story.find(
         {},
         { status: 1, language: 1, durationSec: 1, plays: 1, submittedAt: 1, approvedAt: 1 },

@@ -41,6 +41,8 @@ export async function create(user, body) {
     const c = await findPlain(Craft, body.craftId);
     if (!c || c.artisanId !== a.id)
       fail(422, MSG.invalid, { errors: { craftId: 'This piece does not belong to the artisan.' } });
+    if ((c.reviewStatus || 'approved') !== 'approved')
+      fail(422, MSG.invalid, { errors: { craftId: 'This piece is not in the gallery yet.' } });
   }
   const doc = await Enquiry.create({
     buyerId: toId(user.id),

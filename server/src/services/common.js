@@ -42,12 +42,15 @@ export async function ensureArtisanProfile(user) {
   return plain(a.toObject());
 }
 
+/** Pieces the public may see. Pieces stored before gallery review existed count as approved. */
+export const PUBLIC_CRAFT = { reviewStatus: { $nin: ['pending', 'rejected'] } };
+
 /** Works and approved-story counts for many artisans at once. */
 export async function artisanCounts(ids) {
   const objIds = ids.map(toId).filter(Boolean);
   const [works, stories] = await Promise.all([
     Craft.aggregate([
-      { $match: { artisanId: { $in: objIds } } },
+      { $match: { artisanId: { $in: objIds }, ...PUBLIC_CRAFT } },
       { $group: { _id: '$artisanId', n: { $sum: 1 } } },
     ]),
     Story.aggregate([

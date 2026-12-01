@@ -9,6 +9,7 @@ import {
   FLAG_TARGETS,
   LANGS,
   ROLES,
+  CRAFT_REVIEW_STATUSES,
   STORY_LANGS,
   STORY_STATUSES,
   VERIFY_ID_TYPES,
@@ -97,10 +98,16 @@ const craftSchema = new Schema(
     priceMax: { type: Number, default: null },
     imageUrl: { type: String, default: null },
     seed: String,
+    // Gallery review: new and edited pieces wait for a gallery reviewer before they go public.
+    reviewStatus: { type: String, enum: CRAFT_REVIEW_STATUSES, default: 'pending' },
+    reviewNote: { type: String, default: null },
+    reviewedBy: { type: ObjectId, ref: 'User', default: null },
+    reviewedAt: { type: Date, default: null },
   },
   opts,
 );
 craftSchema.index({ artisanId: 1 });
+craftSchema.index({ reviewStatus: 1, updatedAt: 1 });
 craftSchema.index({ craftType: 1 });
 craftSchema.index({ 'title.en': 'text', 'description.en': 'text', materials: 'text' }, TEXT);
 

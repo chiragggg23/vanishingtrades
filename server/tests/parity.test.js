@@ -78,11 +78,16 @@ const scenarios = {
     );
     expect(inj.status).toBe(422);
     const reg = await api.call(
-      'register reviewer is refused',
+      'register as a reviewer is refused',
       'POST',
       '/auth/register',
       {
-        body: { name: 'Sly', email: 'sly@example.com', password: 'longenough', role: 'reviewer' },
+        body: {
+          name: 'Sly',
+          email: 'sly@example.com',
+          password: 'longenough',
+          role: 'gallery-reviewer',
+        },
       },
       errKeys,
     );
@@ -184,10 +189,15 @@ const scenarios = {
       ['POST', `/stories/${S(13)}/submit`, ['artisan']],
       ['DELETE', `/stories/${S(13)}`, ['artisan', 'admin']],
       ['POST', `/ai/stories/${S(13)}/process`, ['artisan']],
-      ['GET', '/review/queue', ['reviewer', 'admin']],
-      ['GET', `/review/${S(6)}`, ['reviewer', 'admin']],
-      ['POST', `/review/${S(6)}/approve`, ['reviewer', 'admin']],
-      ['POST', `/review/${S(6)}/reject`, ['reviewer', 'admin']],
+      ['GET', '/review/queue', ['story-reviewer', 'admin']],
+      ['GET', `/review/${S(6)}`, ['story-reviewer', 'admin']],
+      ['POST', `/review/${S(6)}/approve`, ['story-reviewer', 'admin']],
+      ['POST', `/review/${S(6)}/reject`, ['story-reviewer', 'admin']],
+      ['GET', '/gallery-review/queue', ['gallery-reviewer', 'admin']],
+      ['POST', `/gallery-review/${C(1)}/approve`, ['gallery-reviewer', 'admin']],
+      ['POST', `/gallery-review/${C(1)}/reject`, ['gallery-reviewer', 'admin']],
+      ['GET', '/admin/verifications', ['verification-reviewer', 'admin']],
+      ['POST', `/admin/verifications/${A(2)}/decide`, ['verification-reviewer', 'admin']],
       ['GET', '/apprenticeships/mine', ['artisan']],
       ['POST', '/apprenticeships', ['artisan']],
       ['PUT', `/apprenticeships/${P(1)}`, ['artisan']],
@@ -205,8 +215,8 @@ const scenarios = {
       ['GET', '/admin/users', ['admin']],
       ['PATCH', `/admin/users/${U(3)}/role`, ['admin']],
       ['PATCH', `/admin/users/${U(3)}/active`, ['admin']],
-      ['GET', '/admin/flags', ['admin']],
-      ['POST', `/admin/flags/${F(1)}/resolve`, ['admin']],
+      ['GET', '/admin/flags', ['report-reviewer', 'admin']],
+      ['POST', `/admin/flags/${F(1)}/resolve`, ['report-reviewer', 'admin']],
       ['GET', '/admin/audit', ['admin']],
       ['POST', '/uploads/image', ROLES],
     ];
@@ -424,9 +434,254 @@ const scenarios = {
     );
   },
 
+  async 'gallery review: a new piece stays hidden until a gallery reviewer approves it'(api) {
+    const me = await api.login('artisan');
+    const gal = await api.login('gallery-reviewer');
+    const buyer = await api.login('buyer');
+    const total = async (label) =>
+      (await api.call(label, 'GET', '/crafts', { query: { limit: '50' } }, page)).body.data
+        .pagination.total;
+    const before = await total('gallery total before');
+    const made = await api.call(
+      'create piece',
+      'POST',
+      '/crafts',
+      {
+        token: me,
+        body: {
+          title: { en: 'Lac bangle stand' },
+          craftType: 'channapatna',
+          description: { en: 'A turned stand for glass bangles.' },
+          materials: ['aale wood', 'lac'],
+          priceMin: 400,
+          priceMax: 600,
+        },
+      },
+      (b) => [b.data.reviewStatus, b.data.reviewNote],
+    );
+    expect(made.status).toBe(201);
+    expect(made.body.data.reviewStatus).toBe('pending');
+    const id = made.body.data.id;
+    expect(await total('gallery total with a pending piece')).toBe(before);
+    const anon = await api.call('pending piece, anonymous', 'GET', `/crafts/${id}`, {}, msg);
+    expect(anon.status).toBe(404);
+    const asBuyer = await api.call(
+      'pending piece, buyer',
+      'GET',
+      `/crafts/${id}`,
+      { token: buyer },
+      msg,
+    );
+    expect(asBuyer.status).toBe(404);
+    const own = await api.call(
+      'pending piece, its artisan',
+      'GET',
+      `/crafts/${id}`,
+      { token: me },
+      (b) => b.data.reviewStatus,
+    );
+    expect(own.status).toBe(200);
+    const profile = await api.call(
+      'profile hides pending piece',
+      'GET',
+      `/artisans/${A(1)}`,
+      {},
+      (b) => [b.data.crafts.length, b.data.worksCount],
+    );
+    expect(profile.body.data.crafts.map((c) => c.id)).not.toContain(id);
+    const ask = await api.call(
+      'enquiry about a pending piece',
+      'POST',
+      '/enquiries',
+      {
+        token: buyer,
+        body: { artisanId: A(1), craftId: id, subject: 'Bangles', message: 'Is this ready?' },
+      },
+      errKeys,
+    );
+    expect(ask.status).toBe(422);
+    const queue = await api.call(
+      'gallery queue',
+      'GET',
+      '/gallery-review/queue',
+      { token: gal },
+      (b) => b.data.items.map((c) => [c.title.en, c.reviewStatus, c.artisan.name]),
+    );
+    expect(queue.body.data.items.map((c) => c.id)).toContain(id);
+    const noNote = await api.call(
+      'send back without a note',
+      'POST',
+      `/gallery-review/${id}/reject`,
+      { token: gal, body: {} },
+      errKeys,
+    );
+    expect(noNote.status).toBe(422);
+    const back = await api.call(
+      'send back',
+      'POST',
+      `/gallery-review/${id}/reject`,
+      { token: gal, body: { note: 'Please add a photo of the stand.' } },
+      (b) => [b.data.reviewStatus, b.data.reviewNote],
+    );
+    expect(back.status).toBe(200);
+    expect(back.body.data.reviewStatus).toBe('rejected');
+    const mine = await api.call(
+      'artisan sees the note',
+      'GET',
+      '/crafts/mine',
+      { token: me },
+      (b) =>
+        b.data
+          .filter((c) => c.reviewStatus !== 'approved')
+          .map((c) => [c.reviewStatus, c.reviewNote]),
+    );
+    expect(mine.body.data.find((c) => c.id === id).reviewNote).toBe(
+      'Please add a photo of the stand.',
+    );
+    const fixed = await api.call(
+      'artisan edits and resubmits',
+      'PUT',
+      `/crafts/${id}`,
+      { token: me, body: { priceMax: 650 } },
+      (b) => [b.data.reviewStatus, b.data.reviewNote],
+    );
+    expect(fixed.body.data.reviewStatus).toBe('pending');
+    expect(fixed.body.data.reviewNote).toBe(null);
+    const ok = await api.call(
+      'approve',
+      'POST',
+      `/gallery-review/${id}/approve`,
+      { token: gal, body: {} },
+      (b) => [b.data.reviewStatus, b.data.reviewNote],
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.reviewStatus).toBe('approved');
+    expect(await total('gallery total after approval')).toBe(before + 1);
+    const pub = await api.call(
+      'approved piece is public',
+      'GET',
+      `/crafts/${id}`,
+      {},
+      (b) => b.data.reviewStatus,
+    );
+    expect(pub.status).toBe(200);
+    const twice = await api.call(
+      'approve again',
+      'POST',
+      `/gallery-review/${id}/approve`,
+      { token: gal, body: {} },
+      msg,
+    );
+    expect(twice.status).toBe(409);
+    const sent = await api.call(
+      'enquiry about the approved piece',
+      'POST',
+      '/enquiries',
+      {
+        token: buyer,
+        body: { artisanId: A(1), craftId: id, subject: 'Bangles', message: 'Is this ready?' },
+      },
+      (b) => b.data.subject,
+    );
+    expect(sent.status).toBe(201);
+    const enquiryId = sent.body.data.id;
+    const edited = await api.call(
+      'edit after an enquiry',
+      'PUT',
+      `/crafts/${id}`,
+      { token: me, body: { priceMin: 450 } },
+      (b) => b.data.reviewStatus,
+    );
+    expect(edited.body.data.reviewStatus).toBe('pending');
+    for (const [who, token] of [
+      ['buyer', buyer],
+      ['artisan', me],
+    ]) {
+      const still = await api.call(
+        `enquiry still readable by ${who}`,
+        'GET',
+        `/enquiries/${enquiryId}`,
+        { token },
+        (b) => b.data.subject,
+      );
+      expect(still.status).toBe(200);
+    }
+    const audit = await api.call(
+      'audit has the decisions',
+      'GET',
+      '/admin/audit',
+      { token: await api.login('admin'), query: { limit: '50' } },
+      (b) => b.data.items.map((x) => x.action),
+    );
+    expect(audit.body.data.items.map((x) => x.action)).toEqual(
+      expect.arrayContaining(['craft.approve', 'craft.reject']),
+    );
+  },
+
+  async 'each reviewer works in its own area'(api) {
+    const areas = [
+      ['story-reviewer', '/review/queue'],
+      ['gallery-reviewer', '/gallery-review/queue'],
+      ['verification-reviewer', '/admin/verifications'],
+      ['report-reviewer', '/admin/flags'],
+    ];
+    for (const [role] of areas) {
+      for (const [other, otherPath] of areas) {
+        const res = await api.call(
+          `${role} on ${otherPath}`,
+          'GET',
+          otherPath,
+          { token: await api.login(role) },
+          (b) => (b.success ? 'ok' : b.message),
+        );
+        expect(res.status, `${role} on ${otherPath}`).toBe(other === role ? 200 : 403);
+      }
+      for (const adminOnly of ['/admin/users', '/admin/audit', '/impact/dashboard']) {
+        const res = await api.call(`${role} on ${adminOnly}`, 'GET', adminOnly, {
+          token: await api.login(role),
+        });
+        expect(res.status, `${role} on ${adminOnly}`).toBe(403);
+      }
+    }
+    const rep = await api.login('report-reviewer');
+    const flags = await api.call(
+      'open reports',
+      'GET',
+      '/admin/flags',
+      { token: rep, query: { status: 'open' } },
+      (b) => b.data.items.map((f) => f.targetType),
+    );
+    const craftFlag = flags.body.data.items.find((f) => f.targetType === 'craft');
+    expect(craftFlag).toBeTruthy();
+    const removed = await api.call(
+      'report reviewer removes a reported piece',
+      'POST',
+      `/admin/flags/${craftFlag.id}/resolve`,
+      { token: rep, body: { action: 'remove' } },
+      (b) => b.data.resolution,
+    );
+    expect(removed.status).toBe(200);
+    const gone = await api.call(
+      'removed piece is gone',
+      'GET',
+      `/crafts/${craftFlag.targetId}`,
+      {},
+      msg,
+    );
+    expect(gone.status).toBe(404);
+    const ver = await api.call(
+      'verification reviewer decides',
+      'POST',
+      `/admin/verifications/${A(2)}/decide`,
+      { token: await api.login('verification-reviewer'), body: { action: 'approve' } },
+      (b) => b.data.verifyStatus,
+    );
+    expect(ver.status).toBe(200);
+  },
+
   async 'story pipeline from draft to the public archive'(api) {
     const me = await api.login('artisan');
-    const rev = await api.login('reviewer');
+    const rev = await api.login('story-reviewer');
     const made = await api.call(
       'create story',
       'POST',
@@ -746,7 +1001,7 @@ const scenarios = {
           'reviewer cannot read',
           'GET',
           `/enquiries/${id}`,
-          { token: await api.login('reviewer') },
+          { token: await api.login('story-reviewer') },
           msg,
         )
       ).status,

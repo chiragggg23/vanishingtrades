@@ -39,6 +39,25 @@ export async function requireAuth(req, _res, next) {
   }
 }
 
+/**
+ * Public routes that show more to a signed-in owner or reviewer: sets req.user when a valid
+ * token is sent, and otherwise carries on as an anonymous visitor (never fails the request).
+ */
+export async function optionalAuth(req, _res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')) return next();
+    const payload = jwt.verify(header.slice(7), config.jwtSecret, { algorithms: ['HS256'] });
+    if (!isObjectId(payload.sub)) return next();
+    const user = await User.findById(payload.sub).lean();
+    if (user && (payload.tv ?? 0) === (user.tokenVersion ?? 0) && user.active !== false)
+      req.user = plain(user);
+  } catch {
+    /* an unreadable token is treated as no token on public routes */
+  }
+  next();
+}
+
 /** Role lock, enforced on the server. Use after requireAuth. */
 export const requireRole =
   (...roles) =>
