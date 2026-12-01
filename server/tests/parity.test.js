@@ -649,6 +649,19 @@ const scenarios = {
         expect(res.status, `${role} on ${adminOnly}`).toBe(403);
       }
     }
+    for (const [role, status] of [
+      ['story-reviewer', 200],
+      ['gallery-reviewer', 404],
+    ]) {
+      const res = await api.call(
+        `${role} opens a story`,
+        'GET',
+        `/stories/${S(6)}`,
+        { token: await api.login(role) },
+        (b) => (b.success ? b.data.status : b.message),
+      );
+      expect(res.status, `${role} opens a story`).toBe(status);
+    }
     const rep = await api.login('report-reviewer');
     const flags = await api.call(
       'open reports',

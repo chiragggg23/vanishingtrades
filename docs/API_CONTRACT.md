@@ -279,7 +279,7 @@ Editing, audio upload, AI processing and deletion by the owner are allowed only 
 
 Body `{ title, language, craftType?, text? }`. `craftType` defaults to the artisan's. → 201 `Story` (draft).
 
-### GET /stories/:id — owner, reviewer, admin → 200 `Story`. 404 for anyone else (also signed-out).
+### GET /stories/:id — owner, story-reviewer, admin → 200 `Story`. 404 for anyone else (also signed-out).
 
 ### PUT /stories/:id — owner
 

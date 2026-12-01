@@ -1,6 +1,7 @@
 // Stories: draft -> pending -> approved | rejected, the AI step, the review desk and the public
 // archive (SDG 11.4).
 import { Artisan, Story } from '../models/index.js';
+import { AREA_ROLE } from '../../../shared/constants.js';
 import { STORY_EDITABLE, normaliseSegments } from '../../../shared/rules.js';
 import { cmp } from '../../../shared/search.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
@@ -57,7 +58,7 @@ export async function create(user, body) {
 export async function getOne(user, id) {
   const s = await findPlain(Story, id);
   let ok = false;
-  if (s && ['reviewer', 'admin'].includes(user.role)) ok = true;
+  if (s && [AREA_ROLE.stories, 'admin'].includes(user.role)) ok = true;
   else if (s && user.role === 'artisan') ok = s.artisanId === (await myArtisan(user))?.id;
   if (!ok) fail(404, MSG.notFound);
   return out(s);

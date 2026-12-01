@@ -631,7 +631,7 @@ on('GET', '/stories/:id', (db, ctx) => {
   const s = byId(db.stories, ctx.params.id);
   const ok =
     s &&
-    (['reviewer', 'admin'].includes(user.role) ||
+    ([AREA_ROLE.stories, 'admin'].includes(user.role) ||
       (user.role === 'artisan' && s.artisanId === myArtisan(db, user)?.id));
   if (!ok) fail(404, MSG.notFound);
   return [200, storyOut(db, s)];
