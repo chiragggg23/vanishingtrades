@@ -1,6 +1,6 @@
 import { similarPieces, tokenize } from '../../../shared/similar.js';
 import { haversineKm, locate } from '../../../shared/geo.js';
-import { Trie, buildIndex, levenshtein, suggest } from '../../../shared/suggest.js';
+import { Trie, buildIndex, editDistance, levenshtein, suggest } from '../../../shared/suggest.js';
 
 const piece = (id, title, description, materials, craftType = 'channapatna') => ({
   id,
@@ -83,6 +83,21 @@ describe('search suggestions (trie + edit distance)', () => {
     const lath = suggest(index, 'lath').map((s) => s.text);
     expect(lath[0]).toBe('Lathe tops');
     expect(lath).toContain('Late bloom vase');
+  });
+
+  it('counts a swap of two neighbouring letters as one edit', () => {
+    expect(editDistance('vaes', 'vase')).toBe(1);
+    expect(levenshtein('vaes', 'vase')).toBe(2);
+  });
+
+  it('matches every word of a longer query, forgiving a typo in each', () => {
+    const idx = buildIndex([
+      { text: 'Bidri flower vase', kind: 'piece' },
+      { text: 'Bidri box', kind: 'piece' },
+      { text: 'Clay vase', kind: 'piece' },
+    ]);
+    expect(suggest(idx, 'bidri vaes')).toEqual([{ text: 'Bidri flower vase', kind: 'piece' }]);
+    expect(suggest(idx, 'bidr').map((x) => x.text)).toEqual(['Bidri box', 'Bidri flower vase']);
   });
 
   it('ignores queries shorter than two letters and limits the list', () => {

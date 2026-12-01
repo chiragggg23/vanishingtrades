@@ -114,6 +114,13 @@ describe('live enquiry chat', () => {
     await quiet;
   });
 
+  it('tells the artisan about a brand-new enquiry at once', async () => {
+    const artisan = await open(await login('artisan'));
+    const ping = next(artisan, 'enquiry:new');
+    const id = await newEnquiry(await login('buyer'));
+    expect(await ping).toEqual({ enquiryId: id });
+  });
+
   it('shows "typing" to the other side only', async () => {
     const buyerToken = await login('buyer');
     const id = await newEnquiry(buyerToken);

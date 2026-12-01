@@ -74,3 +74,9 @@ export function notifyReply(view, doc) {
       .then((a) => a && tell(a.userId))
       .catch(() => {});
 }
+
+/** A buyer wrote a new enquiry: tell the artisan (wherever they are on the site). */
+export function notifyNewEnquiry(enquiryId, artisanUserId) {
+  if (!io || !artisanUserId) return;
+  io.to(`user:${artisanUserId}`).emit('enquiry:new', { enquiryId: String(enquiryId) });
+}

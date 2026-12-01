@@ -5,7 +5,7 @@ import { pageParams, paginate } from '../../../shared/search.js';
 import { enquirySide, isUnread } from '../../../shared/rules.js';
 import { fail, MSG, plain, toId } from '../utils/http.js';
 import { V, byIds, findPlain, myArtisan } from './common.js';
-import { notifyReply } from '../realtime.js';
+import { notifyNewEnquiry, notifyReply } from '../realtime.js';
 
 async function viewMany(list, user = null) {
   const users = await byIds(
@@ -64,6 +64,7 @@ export async function create(user, body) {
     replies: [],
     readAt: { buyer: new Date(), artisan: null },
   });
+  notifyNewEnquiry(doc._id, a.userId);
   return viewOne(plain(doc.toObject()), user);
 }
 

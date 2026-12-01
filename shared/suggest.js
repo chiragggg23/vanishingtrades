@@ -20,6 +20,26 @@ export function levenshtein(a, b) {
   return prev[n];
 }
 
+/**
+ * Edit distance that also counts swapping two neighbouring letters as one edit
+ * (Damerau–Levenshtein, optimal string alignment): "vaes" -> "vase" is 1.
+ */
+export function editDistance(a, b) {
+  const m = a.length;
+  const n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) =>
+    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
+  );
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++) {
+      const change = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + change);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[m][n];
+}
+
 /** A prefix tree: each node is one letter; a word's entries are stored where it ends. */
 export class Trie {
   constructor() {
@@ -78,37 +98,52 @@ export function buildIndex(entries) {
 }
 
 /**
- * Up to `limit` suggestions for what the visitor has typed: entries with a word that starts with
- * the query come first (shortest text first), then entries with a word within edit distance
- * 1 (queries of up to 4 letters) or 2 (longer queries), closest first.
+ * Up to `limit` suggestions. Every word typed must match a word of the suggestion: by prefix
+ * (cost 0, found with the trie for the last word) or within an edit distance of 1 (words up to
+ * 4 letters) or 2 (longer), swaps included. Lowest total cost first, then shorter text.
  */
 export function suggest(index, q, limit = 6) {
   const query = String(q || '')
     .trim()
     .toLowerCase();
   if (query.length < 2) return [];
-  const { entries, trie, vocab } = index;
+  const { entries, trie } = index;
   const qWords = words(query);
-  const last = qWords[qWords.length - 1] || '';
-  const fullPrefix = (e) => e.text.toLowerCase().startsWith(query);
+  if (!qWords.length) return [];
+  const last = qWords[qWords.length - 1];
   const prefixHits = new Set(trie.withPrefix(last));
-  entries.forEach((e, i) => fullPrefix(e) && prefixHits.add(i));
-  const byShort = (a, b) =>
-    entries[a].text.length - entries[b].text.length ||
-    entries[a].text.localeCompare(entries[b].text);
-  const ranked = [...prefixHits].sort(byShort);
 
-  if (ranked.length < limit && last.length >= 2) {
-    const max = last.length <= 4 ? 1 : 2;
-    const close = new Map(); // entry index -> best distance
-    for (const [w, ids] of vocab) {
-      const d = Math.min(levenshtein(last, w), levenshtein(last, w.slice(0, last.length)));
-      if (d === 0 || d > max) continue;
-      for (const i of ids) if (!prefixHits.has(i) && !(close.get(i) <= d)) close.set(i, d);
+  // Cost of matching one typed word against one suggestion's words (Infinity = no match).
+  const wordCost = (qw, entryWords) => {
+    let best = Infinity;
+    const max = qw.length <= 4 ? 1 : 2;
+    for (const w of entryWords) {
+      if (w.startsWith(qw)) return 0;
+      if (qw.length < 2) continue;
+      const d = Math.min(editDistance(qw, w), editDistance(qw, w.slice(0, qw.length)));
+      if (d <= max && d < best) best = d;
     }
-    ranked.push(...[...close.keys()].sort((a, b) => close.get(a) - close.get(b) || byShort(a, b)));
-  }
-  return ranked.slice(0, limit).map((i) => ({ text: entries[i].text, kind: entries[i].kind }));
+    return best;
+  };
+  const scored = [];
+  entries.forEach((e, i) => {
+    const ew = words(e.text);
+    let cost = 0;
+    for (const [k, qw] of qWords.entries()) {
+      // The trie already found every suggestion with a word starting with the last typed word.
+      const c = k === qWords.length - 1 && prefixHits.has(i) ? 0 : wordCost(qw, ew);
+      if (c === Infinity) return;
+      cost += c;
+    }
+    scored.push({ i, cost });
+  });
+  scored.sort(
+    (a, b) =>
+      a.cost - b.cost ||
+      entries[a.i].text.length - entries[b.i].text.length ||
+      entries[a.i].text.localeCompare(entries[b.i].text),
+  );
+  return scored.slice(0, limit).map(({ i }) => ({ text: entries[i].text, kind: entries[i].kind }));
 }
 
 export const SUGGEST_SCOPES = ['gallery', 'archive'];
