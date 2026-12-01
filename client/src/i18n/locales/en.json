@@ -19,7 +19,10 @@
     "artisan": "artisan",
     "learner": "learner",
     "buyer": "buyer",
-    "reviewer": "reviewer",
+    "story-reviewer": "story reviewer",
+    "gallery-reviewer": "gallery reviewer",
+    "verification-reviewer": "verification reviewer",
+    "report-reviewer": "report reviewer",
     "admin": "admin"
   },
   "lang": {

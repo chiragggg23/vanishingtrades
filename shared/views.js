@@ -101,6 +101,9 @@ export const craftView = (c, artisan) => ({
   priceMax: c.priceMax ?? null,
   imageUrl: c.imageUrl ?? null,
   seed: c.seed,
+  reviewStatus: c.reviewStatus || 'approved',
+  reviewNote: c.reviewNote ?? null,
+  reviewedAt: iso(c.reviewedAt),
   createdAt: iso(c.createdAt),
   updatedAt: iso(c.updatedAt),
 });

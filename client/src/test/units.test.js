@@ -9,7 +9,8 @@ import {
 } from '../components/story/recorderUtils.js';
 import { schemas, validate, sanitize } from '../../../shared/validation.js';
 import { matchesAllWords, mongoAllWords, pageParams } from '../../../shared/search.js';
-import { certCode, CERT_RE, canMoveApplication } from '../../../shared/rules.js';
+import { certCode, CERT_RE, canMoveApplication, reviewAreasFor } from '../../../shared/rules.js';
+import { AREA_ROLE, ROLES } from '../../../shared/constants.js';
 import { synthHumWav } from '../../../shared/wav.js';
 import { buildSeed, SEED_CERT_CODE } from '../../../shared/seed.js';
 import { prng, tiltFor } from '../lib/prng.js';
@@ -100,7 +101,28 @@ describe('shared search, rules and seed', () => {
     expect(new Set(s.stories.map((x) => x.language))).toEqual(new Set(['kn', 'hi', 'en']));
     expect(s.apprenticeships).toHaveLength(6);
     expect(s.flags.filter((f) => f.status === 'open')).toHaveLength(3);
-    expect(s.users.filter((u) => u.email.startsWith('demo-'))).toHaveLength(5);
+    expect(s.users.filter((u) => u.email.startsWith('demo-'))).toHaveLength(8);
+  });
+  it('maps each role to the review areas it may work in', () => {
+    expect(reviewAreasFor('admin')).toEqual(['stories', 'gallery', 'verification', 'reports']);
+    expect(reviewAreasFor('story-reviewer')).toEqual(['stories']);
+    expect(reviewAreasFor('gallery-reviewer')).toEqual(['gallery']);
+    expect(reviewAreasFor('verification-reviewer')).toEqual(['verification']);
+    expect(reviewAreasFor('report-reviewer')).toEqual(['reports']);
+    expect(reviewAreasFor('buyer')).toEqual([]);
+    expect(reviewAreasFor('reviewer')).toEqual([]);
+  });
+  it('seeds one admin, one account per reviewer role and only approved pieces', () => {
+    const s = buildSeed(new Date('2026-11-10T00:00:00Z'));
+    expect(ROLES).not.toContain('reviewer');
+    expect(s.users.filter((u) => u.role === 'admin')).toHaveLength(1);
+    for (const role of Object.values(AREA_ROLE))
+      expect(s.users.filter((u) => u.role === role), role).toHaveLength(1);
+    expect(new Set(s.crafts.map((c) => c.reviewStatus))).toEqual(new Set(['approved']));
+  });
+  it('lets a sent-back piece carry a note and nothing else', () => {
+    expect(validate(schemas.craftReject, { note: 'Please add a clearer photo.' }).ok).toBe(true);
+    expect(validate(schemas.craftReject, {}).errors).toHaveProperty('note');
   });
   it('synthesises a valid WAV hum', () => {
     const wav = synthHumWav('x', 1, 8000);

@@ -230,6 +230,7 @@ export const schemas = {
     note: str(0, 500, { nullable: true }),
   }),
   reject: obj({ note: str(5, 500, { required: true }) }),
+  craftReject: obj({ note: str(5, 500, { required: true }) }),
   apprenticeship: obj({
     title: str(3, 120, { required: true }),
     craftType: oneOf(CRAFT_KEYS, { required: true }),

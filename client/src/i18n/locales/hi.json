@@ -19,7 +19,10 @@
     "artisan": "कारीगर",
     "learner": "सीखने वाले",
     "buyer": "ख़रीदार",
-    "reviewer": "समीक्षक",
+    "story-reviewer": "कहानी समीक्षक",
+    "gallery-reviewer": "गैलरी समीक्षक",
+    "verification-reviewer": "सत्यापन समीक्षक",
+    "report-reviewer": "शिकायत समीक्षक",
     "admin": "एडमिन"
   },
   "lang": {

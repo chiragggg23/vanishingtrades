@@ -1,5 +1,14 @@
 // Shared constants used by the browser mock, the client UI and the Express server.
-export const ROLES = ['artisan', 'learner', 'buyer', 'reviewer', 'admin'];
+// Each reviewer works in one area; the single admin can work in all of them.
+export const REVIEW_AREAS = ['stories', 'gallery', 'verification', 'reports'];
+export const AREA_ROLE = {
+  stories: 'story-reviewer',
+  gallery: 'gallery-reviewer',
+  verification: 'verification-reviewer',
+  reports: 'report-reviewer',
+};
+export const REVIEWER_ROLES = REVIEW_AREAS.map((a) => AREA_ROLE[a]);
+export const ROLES = ['artisan', 'learner', 'buyer', ...REVIEWER_ROLES, 'admin'];
 export const PUBLIC_ROLES = ['artisan', 'learner', 'buyer'];
 export const LANGS = ['en', 'kn', 'hi'];
 export const STORY_LANGS = ['kn', 'hi', 'en'];
@@ -12,6 +21,8 @@ export const CRAFT_KEYS = [
   'pottery',
 ];
 export const STORY_STATUSES = ['draft', 'pending', 'approved', 'rejected'];
+// Gallery pieces: new or edited -> pending; a gallery reviewer approves or sends back.
+export const CRAFT_REVIEW_STATUSES = ['pending', 'approved', 'rejected'];
 export const APPLICATION_STATUSES = ['applied', 'shortlisted', 'accepted', 'rejected', 'completed'];
 export const ENQUIRY_STATUSES = ['open', 'answered', 'closed'];
 export const FLAG_TARGETS = ['story', 'craft', 'artisan'];

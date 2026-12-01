@@ -715,7 +715,7 @@ export function buildSeed(now = new Date()) {
   addUser(1, 'Kempamma', 'artisan', demoEmail('artisan'), 175, 'kn');
   addUser(2, 'Meera Hegde', 'learner', demoEmail('learner'), 150);
   addUser(3, 'Ananya Rao', 'buyer', demoEmail('buyer'), 140);
-  addUser(4, 'Farida Khan', 'reviewer', demoEmail('reviewer'), 178);
+  addUser(4, 'Farida Khan', 'story-reviewer', demoEmail('story-reviewer'), 178);
   addUser(5, 'Raghav Kulkarni', 'admin', demoEmail('admin'), 179);
   ARTISANS.slice(1).forEach((a, i) => {
     const slug = a[0].toLowerCase().replace(/[^a-z]+/g, '.');
@@ -724,6 +724,9 @@ export function buildSeed(now = new Date()) {
   addUser(17, 'Arjun Patil', 'learner', 'arjun.patil@learners.vanishingtrades.test', 60);
   addUser(18, 'Sneha Gowda', 'learner', 'sneha.gowda@learners.vanishingtrades.test', 45);
   addUser(19, 'Thomas Mathew', 'buyer', 'thomas.mathew@buyers.vanishingtrades.test', 90);
+  addUser(20, 'Pooja Shenoy', 'gallery-reviewer', demoEmail('gallery-reviewer'), 177);
+  addUser(21, 'Naveen Hiremath', 'verification-reviewer', demoEmail('verification-reviewer'), 177);
+  addUser(22, 'Salma Begum', 'report-reviewer', demoEmail('report-reviewer'), 177);
   const artisanUser = (i) => (i === 1 ? U(1) : U(4 + i));
 
   // The demo artisan (first) starts unverified so the whole flow can be shown; the second has a
@@ -749,7 +752,7 @@ export function buildSeed(now = new Date()) {
       verifySubmittedAt: ago(i === 1 ? 2 : 120 - i * 6),
     };
     if (i === 1) return { ...asked, verifyStatus: 'pending' };
-    const decided = { verifyDecidedAt: ago(110 - i * 6), verifyDecidedBy: U(5) };
+    const decided = { verifyDecidedAt: ago(110 - i * 6), verifyDecidedBy: U(21) };
     if (i === ARTISANS.length - 1)
       return {
         ...asked,
@@ -790,6 +793,10 @@ export function buildSeed(now = new Date()) {
     priceMax: w[6],
     imageUrl: null,
     seed: `work-${i + 1}`,
+    reviewStatus: 'approved',
+    reviewNote: null,
+    reviewedBy: U(20),
+    reviewedAt: ago(164 - i * 6, i),
     createdAt: ago(165 - i * 6, i),
     updatedAt: ago(165 - i * 6, i),
   }));

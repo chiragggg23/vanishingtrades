@@ -1,5 +1,9 @@
 // Lifecycle rules and small pure helpers shared by the mock and the server.
-import { CERT_ALPHABET } from './constants.js';
+import { AREA_ROLE, CERT_ALPHABET, REVIEW_AREAS } from './constants.js';
+
+/** The review areas a role may work in: the admin all of them, a reviewer its own, others none. */
+export const reviewAreasFor = (role) =>
+  role === 'admin' ? [...REVIEW_AREAS] : REVIEW_AREAS.filter((a) => AREA_ROLE[a] === role);
 
 export const STORY_EDITABLE = ['draft', 'rejected'];
 

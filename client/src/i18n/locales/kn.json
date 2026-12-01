@@ -19,7 +19,10 @@
     "artisan": "ಕುಶಲಕರ್ಮಿ",
     "learner": "ಕಲಿಯುವವರು",
     "buyer": "ಖರೀದಿದಾರರು",
-    "reviewer": "ಪರಿಶೀಲಕರು",
+    "story-reviewer": "ಕಥೆ ಪರಿಶೀಲಕರು",
+    "gallery-reviewer": "ಗ್ಯಾಲರಿ ಪರಿಶೀಲಕರು",
+    "verification-reviewer": "ಗುರುತು ಪರಿಶೀಲಕರು",
+    "report-reviewer": "ದೂರು ಪರಿಶೀಲಕರು",
     "admin": "ನಿರ್ವಾಹಕರು"
   },
   "lang": {
