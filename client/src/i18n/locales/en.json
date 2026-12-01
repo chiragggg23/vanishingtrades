@@ -589,7 +589,13 @@
     "added": "Piece listed.",
     "updated": "Piece updated.",
     "deleted": "Piece removed.",
-    "empty": "No pieces listed yet. Buyers can only ask about what they can see."
+    "empty": "No pieces listed yet. Buyers can only ask about what they can see.",
+    "status": {
+      "pending": "Waiting for review",
+      "approved": "In the gallery",
+      "rejected": "Sent back"
+    },
+    "reviewNote": "Reviewer’s note: {{note}}"
   },
   "inbox": {
     "title": "Enquiries from buyers",
@@ -850,5 +856,33 @@
     "tooBig": "That recording is over 10 MB. Try a shorter one.",
     "uploadInstead": "Or upload a recording",
     "uploadHint": "webm, m4a, mp3, ogg or wav, up to 10 MB."
+  },
+  "review": {
+    "tab": {
+      "stories": "Stories",
+      "gallery": "Gallery",
+      "verification": "Verification",
+      "reports": "Reports"
+    },
+    "lede": {
+      "stories": "Stories waiting for a person to read them before they go public.",
+      "gallery": "New and changed pieces waiting for a check before they appear in the gallery.",
+      "verification": "Artisans asking for the Verified mark, with their proof of craft.",
+      "reports": "Stories, pieces and profiles that visitors have reported."
+    }
+  },
+  "galleryReview": {
+    "queue": "Pieces waiting for review",
+    "lede": "Check the photo, words and price. Approve to show the piece in the gallery, or send it back with a note for the artisan.",
+    "empty": "No pieces are waiting for review.",
+    "meta": "by {{name}} · {{craft}} · sent {{date}}",
+    "profile": "Artisan profile",
+    "photo": "Photo of {{title}}",
+    "approve": "Approve",
+    "sendBack": "Send back",
+    "note": "Note for the artisan",
+    "send": "Send",
+    "approved": "“{{title}}” is now in the gallery.",
+    "sentBack": "“{{title}}” was sent back to the artisan."
   }
 }

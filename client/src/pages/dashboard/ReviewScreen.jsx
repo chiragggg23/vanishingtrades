@@ -48,7 +48,7 @@ function Review({ story }) {
     setBusy(null);
     if (r.ok) {
       toast.success(t('reviewer.approved'));
-      navigate('/dashboard/reviewer');
+      navigate('/dashboard/reviewer/stories');
     }
   };
   const onReject = async (e) => {
@@ -56,7 +56,7 @@ function Review({ story }) {
     const r = await reject.submit((v) => review.reject(story.id, v.note));
     if (r.ok) {
       toast.success(t('reviewer.rejected'));
-      navigate('/dashboard/reviewer');
+      navigate('/dashboard/reviewer/stories');
     }
   };
   const editErrors = Object.fromEntries(
@@ -227,7 +227,7 @@ export default function ReviewScreen() {
       title={t('reviewer.screenTitle')}
       aside={
         <Link
-          to="/dashboard/reviewer"
+          to="/dashboard/reviewer/stories"
           style={{ fontWeight: 700, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
         >
           {t('reviewer.back')}

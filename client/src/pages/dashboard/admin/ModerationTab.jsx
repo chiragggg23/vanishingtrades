@@ -17,7 +17,7 @@ import A from './Admin.module.css';
 
 const targetLink = (f) =>
   f.targetType === 'story'
-    ? `/dashboard/reviewer/${f.targetId}`
+    ? `/archive/${f.targetId}`
     : f.targetType === 'artisan'
       ? `/artisans/${f.targetId}`
       : null;
@@ -202,11 +202,12 @@ function TakeDown() {
   );
 }
 
-export default function ModerationTab() {
+/** Reports from users; taking content down directly is for the admin only. */
+export default function ModerationTab({ takeDown = true }) {
   return (
     <>
       <Flags />
-      <TakeDown />
+      {takeDown && <TakeDown />}
     </>
   );
 }

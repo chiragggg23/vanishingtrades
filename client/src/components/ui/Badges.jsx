@@ -26,6 +26,18 @@ export function StatusBadge({ status }) {
   );
 }
 
+const PIECE_TONE = { pending: 'turmeric', approved: 'leaf', rejected: 'madder' };
+
+/** Where a gallery piece stands with the gallery reviewer (artisan's own dashboard). */
+export function PieceStatusBadge({ status = 'approved' }) {
+  const { t } = useTranslation();
+  return (
+    <span className={`${s.badge} ${s[PIECE_TONE[status] || 'plain']}`}>
+      {t(`works.status.${status}`)}
+    </span>
+  );
+}
+
 const VERIFY_TONE = { none: 'plain', pending: 'turmeric', verified: 'leaf', rejected: 'madder' };
 
 /** Where an artisan's verification request stands (dashboard and admin only). */

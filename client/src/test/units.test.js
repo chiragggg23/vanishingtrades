@@ -117,7 +117,10 @@ describe('shared search, rules and seed', () => {
     expect(ROLES).not.toContain('reviewer');
     expect(s.users.filter((u) => u.role === 'admin')).toHaveLength(1);
     for (const role of Object.values(AREA_ROLE))
-      expect(s.users.filter((u) => u.role === role), role).toHaveLength(1);
+      expect(
+        s.users.filter((u) => u.role === role),
+        role,
+      ).toHaveLength(1);
     expect(new Set(s.crafts.map((c) => c.reviewStatus))).toEqual(new Set(['approved']));
   });
   it('lets a sent-back piece carry a note and nothing else', () => {

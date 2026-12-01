@@ -3,6 +3,7 @@ import Home from './pages/Home.jsx';
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/layout/Layout.jsx';
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx';
+import { AREA_ROLE, REVIEWER_ROLES } from '../../shared/constants.js';
 
 // Route-level code splitting: every page is its own chunk.
 const Gallery = lazy(() => import('./pages/Gallery.jsx'));
@@ -48,12 +49,12 @@ export default function App() {
         <Route path="dashboard/learner" element={guard(['learner'], <LearnerDashboard />)} />
         <Route path="dashboard/buyer" element={guard(['buyer'], <BuyerDashboard />)} />
         <Route
-          path="dashboard/reviewer"
-          element={guard(['reviewer', 'admin'], <ReviewerDashboard />)}
+          path="dashboard/reviewer/:area?"
+          element={guard([...REVIEWER_ROLES, 'admin'], <ReviewerDashboard />)}
         />
         <Route
-          path="dashboard/reviewer/:storyId"
-          element={guard(['reviewer', 'admin'], <ReviewScreen />)}
+          path="dashboard/reviewer/stories/:storyId"
+          element={guard([AREA_ROLE.stories, 'admin'], <ReviewScreen />)}
         />
         <Route path="admin" element={guard(['admin'], <AdminArea />)} />
         <Route path="admin/:tab" element={guard(['admin'], <AdminArea />)} />

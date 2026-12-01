@@ -8,7 +8,10 @@ export const homeFor = (role) =>
     artisan: '/dashboard/artisan',
     learner: '/dashboard/learner',
     buyer: '/dashboard/buyer',
-    reviewer: '/dashboard/reviewer',
+    'story-reviewer': '/dashboard/reviewer/stories',
+    'gallery-reviewer': '/dashboard/reviewer/gallery',
+    'verification-reviewer': '/dashboard/reviewer/verification',
+    'report-reviewer': '/dashboard/reviewer/reports',
     admin: '/admin',
   })[role] || '/';
 

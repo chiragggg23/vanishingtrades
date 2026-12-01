@@ -14,6 +14,7 @@ import { FormErrors, FormField } from '../../../components/ui/Form.jsx';
 import StampButton from '../../../components/ui/StampButton.jsx';
 import { AsyncView, EmptyScene } from '../../../components/ui/Scenes.jsx';
 import CraftArt from '../../../components/art/CraftArt.jsx';
+import { PieceStatusBadge } from '../../../components/ui/Badges.jsx';
 import s from '../../../components/dash/Dash.module.css';
 
 const blank = (craftType) => ({
@@ -204,7 +205,11 @@ export default function WorksTab({ craftType }) {
                     {t(`craft.${c.craftType}`)} —{' '}
                     {formatPrice(c.priceMin, c.priceMax, i18n.language, t)}
                   </p>
+                  {c.reviewStatus === 'rejected' && c.reviewNote && (
+                    <p>{t('works.reviewNote', { note: c.reviewNote })}</p>
+                  )}
                 </div>
+                <PieceStatusBadge status={c.reviewStatus} />
                 <div className={s.actions}>
                   <StampButton size="sm" variant="ghost" onClick={() => setEditing(c)}>
                     {t('common.edit')}
