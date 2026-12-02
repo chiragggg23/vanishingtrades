@@ -59,3 +59,18 @@
 .km {
   font-weight: 700;
 }
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.add input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.add:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

@@ -928,6 +928,24 @@
     "list": "Artisans on the map",
     "count_one": "{{count}} artisan on the map",
     "count_other": "{{count}} artisans on the map",
-    "km": "{{km}} km away"
+    "km": "{{km}} km away",
+    "trailTitle": "Craft trail",
+    "trailIntro": "Tick up to {{max}} workshops in the list and we plan the shortest way to visit them all.",
+    "trailNeedStart": "First choose where you start: press Near me or pick a district above.",
+    "trailNeedStops": "Tick at least two workshops below to plan a trail from {{place}}.",
+    "trailHere": "where you are",
+    "trailFull": "A trail holds at most {{max}} workshops.",
+    "trailAdd": "Add to the craft trail",
+    "trailAddLabel": "Add to the craft trail: {{name}}",
+    "trailBack": "Come back to the start",
+    "trailClear": "Clear trail",
+    "trailRoute": "Your route",
+    "trailLeg": "{{name}}: {{km}} km",
+    "trailLegBack": "Back to {{place}}: {{km}} km",
+    "trailLegHome": "Back to where you started: {{km}} km",
+    "trailTotal": "Total: {{km}} km",
+    "trailGreedy": "Going to the nearest workshop each time gives {{greedy}} km; improving that route with 2-opt gives {{total}} km.",
+    "trailBest": "We also tried all {{orders}} possible orders: this is the shortest route.",
+    "trailNotBest": "We also tried all {{orders}} possible orders: the shortest is {{best}} km."
   }
 }

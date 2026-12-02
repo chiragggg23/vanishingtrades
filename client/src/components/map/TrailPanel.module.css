@@ -1,0 +1,47 @@
+.panel {
+  border: 2px solid var(--ink);
+  background: var(--paper-light);
+  padding: var(--s3) var(--s4);
+  margin-bottom: var(--s5);
+}
+.title {
+  font-size: 1.2rem;
+  margin: 0 0 var(--s2);
+}
+.intro,
+.hint,
+.how {
+  margin: 0 0 var(--s2);
+}
+.hint:empty {
+  display: none;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin: var(--s2) 0;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.check input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.route {
+  margin: var(--s2) 0;
+  padding-left: 1.5rem;
+}
+.route li {
+  padding: 0.15rem 0;
+}
+.total {
+  font-weight: 700;
+  margin: 0 0 var(--s2);
+}

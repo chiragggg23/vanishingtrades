@@ -1,4 +1,4 @@
-import { Suspense, lazy, useId, useState } from 'react';
+import { Suspense, lazy, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { artisans } from '../api/index.js';
@@ -6,7 +6,9 @@ import { useAsync } from '../hooks/useAsync.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { DISTRICTS } from '../../../shared/constants.js';
 import { locate } from '../../../shared/geo.js';
+import { MAX_STOPS, bestTrail, planTrail } from '../../../shared/trail.js';
 import PageHeader from '../components/PageHeader.jsx';
+import TrailPanel from '../components/map/TrailPanel.jsx';
 import StampButton from '../components/ui/StampButton.jsx';
 import { VerifiedBadge } from '../components/ui/Badges.jsx';
 import { AsyncView, LoadingScene } from '../components/ui/Scenes.jsx';
@@ -31,6 +33,17 @@ export default function ArtisanMap() {
   );
   const list = from && near.data ? near.data : all.data;
 
+  // Craft trail: the ticked workshops, in the shortest order from `from` (shared/trail.js).
+  const [picked, setPicked] = useState([]);
+  const [back, setBack] = useState(false);
+  const toggle = (id) =>
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const { plan, best } = useMemo(() => {
+    const stops = picked.map((id) => (all.data || []).find((a) => a.id === id)).filter(Boolean);
+    if (!from || stops.length < 2) return { plan: null, best: null };
+    return { plan: planTrail(from, stops, { back }), best: bestTrail(from, stops, { back }) };
+  }, [from, picked, back, all.data]);
+
   const nearMe = () => {
     if (!navigator.geolocation) {
       setStatus('denied');
@@ -40,7 +53,12 @@ export default function ArtisanMap() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setStatus('idle');
-        setFrom({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: t('map.you') });
+        setFrom({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          label: t('map.you'),
+          mine: true,
+        });
       },
       () => setStatus('denied'),
       { timeout: 10000, maximumAge: 600000 },
@@ -90,10 +108,27 @@ export default function ArtisanMap() {
           <div className={s.layout}>
             <div className={s.map}>
               <Suspense fallback={<LoadingScene />}>
-                <MapView artisans={placed} from={from} label={t('map.mapLabel')} />
+                <MapView
+                  artisans={placed}
+                  from={from}
+                  trail={plan ? { stops: plan.stops, back } : null}
+                  label={t('map.mapLabel')}
+                />
               </Suspense>
             </div>
             <section aria-labelledby="map-list-title">
+              <TrailPanel
+                from={from}
+                picked={picked.length}
+                back={back}
+                onBack={setBack}
+                onClear={() => {
+                  setPicked([]);
+                  setBack(false);
+                }}
+                plan={plan}
+                best={best}
+              />
               <h2 id="map-list-title" className={s.count}>
                 {t('map.count', { count: placed.length })}
               </h2>
@@ -115,6 +150,16 @@ export default function ArtisanMap() {
                     {a.distanceKm !== undefined && (
                       <p className={s.km}>{t('map.km', { km: a.distanceKm })}</p>
                     )}
+                    <label className={s.add}>
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(a.id)}
+                        disabled={!picked.includes(a.id) && picked.length >= MAX_STOPS}
+                        onChange={() => toggle(a.id)}
+                        aria-label={t('map.trailAddLabel', { name: a.name })}
+                      />
+                      {t('map.trailAdd')}
+                    </label>
                   </li>
                 ))}
               </ol>
