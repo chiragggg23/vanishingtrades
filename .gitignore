@@ -11,3 +11,8 @@ server/uploads/*
 !server/uploads/.gitkeep
 .vercel
 artifacts/
+
+# Documents with live-site passwords: keep out of the public repo
+docs/VanishingTrades-Demo-Data.pdf
+docs/VanishingTrades-5-Live-Entries.pdf
+docs/VanishingTrades-Sample-Data.pdf
